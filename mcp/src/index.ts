@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs"
+import { realpath } from "node:fs/promises"
+import { pathToFileURL } from "node:url"
 import { McpServer } from "@modelcontextprotocol/server"
 import { serveStdio } from "@modelcontextprotocol/server/stdio"
 import { resolveRequestTimeoutMs } from "./config.js"
@@ -25,7 +27,7 @@ function createServer(): McpServer {
 
 export { createServer, skillsDir }
 
-if (process.argv[1] && (import.meta.url === `file://${process.argv[1]}` || process.argv[1].endsWith("index.js"))) {
+if (import.meta.main ?? (await isMainEntry(process.argv[1]))) {
   try {
     resolveRequestTimeoutMs()
   } catch (error) {
@@ -35,3 +37,10 @@ if (process.argv[1] && (import.meta.url === `file://${process.argv[1]}` || proce
   serveStdio(() => createServer())
 }
 
+// Older Node releases lack import.meta.main, and npm bin paths can be symlinks.
+async function isMainEntry(entry: string | undefined): Promise<boolean> {
+  if (!entry) return false
+  if (pathToFileURL(entry).href === import.meta.url) return true
+  const resolved = await realpath(entry).catch(() => undefined)
+  return resolved !== undefined && pathToFileURL(resolved).href === import.meta.url
+}
