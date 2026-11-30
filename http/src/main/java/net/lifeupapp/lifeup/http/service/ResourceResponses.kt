@@ -15,7 +15,8 @@ import io.ktor.http.withCharset
 import io.ktor.serialization.kotlinx.json.DefaultJson
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.application.createApplicationPlugin
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.plugins.conditionalheaders.ConditionalHeaders
 import io.ktor.server.plugins.cors.CORSConfig
@@ -53,21 +54,17 @@ internal fun CORSConfig.configureCloudCors() {
 
 internal fun Application.installApiTokenValidation(apiToken: String) {
     if (apiToken.isBlank()) return
-    install(createApplicationPlugin("ApiTokenValidation") {
-        onCall { call ->
-            val authHeader = call.request.headers[HttpHeaders.Authorization]
-            val queryToken = call.request.queryParameters["token"]
-            if (authHeader != apiToken && queryToken != apiToken) {
-                call.respond(
-                    HttpStatusCode.Unauthorized,
-                    HttpResponse.error<String>(
-                        "Invalid API token",
-                        HttpStatusCode.Unauthorized.value
-                    )
-                )
-            }
+    intercept(ApplicationCallPipeline.Plugins) {
+        val authHeader = call.request.headers[HttpHeaders.Authorization]
+        val queryToken = call.request.queryParameters["token"]
+        if (authHeader != apiToken && queryToken != apiToken) {
+            call.respond(
+                HttpStatusCode.Unauthorized,
+                HttpResponse.error<String>("Invalid API token", HttpStatusCode.Unauthorized.value)
+            )
+            finish()
         }
-    })
+    }
 }
 
 /**

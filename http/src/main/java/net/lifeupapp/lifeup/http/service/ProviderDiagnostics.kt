@@ -250,6 +250,8 @@ internal fun diagnosticApi(route: String): String {
 
 private val DIAGNOSTIC_APIS = mapOf(
     "GET /info" to "info.get",
+    "GET /events" to "events.broadcast_status",
+    "GET /files/{url}" to "files.get",
     "GET /tasks" to "tasks.list",
     "GET /tasks/{id}" to "tasks.list_category",
     "GET /smart_lists/{type}/tasks" to "tasks.list_smart",

@@ -8,10 +8,14 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.ByteArrayContent
+import io.ktor.http.content.EntityTagVersion
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
 import io.ktor.http.content.streamProvider
+import io.ktor.http.content.versions
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.call
 import io.ktor.server.application.createApplicationPlugin
@@ -24,8 +28,9 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receiveMultipart
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondOutputStream
+import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -34,10 +39,12 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
+import io.ktor.utils.io.writeFully
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.encodeToString
@@ -81,6 +88,7 @@ import net.lifeupapp.lifeup.api.content.syntheis.SynthesisApi
 import net.lifeupapp.lifeup.api.content.tasks.SmartListType
 import net.lifeupapp.lifeup.api.content.tasks.Task
 import net.lifeupapp.lifeup.api.content.tasks.TasksApi
+import net.lifeupapp.lifeup.api.exception.CloudBusyException
 import net.lifeupapp.lifeup.http.base.AppScope
 import net.lifeupapp.lifeup.http.BuildConfig
 import net.lifeupapp.lifeup.http.base.appCtx
@@ -92,7 +100,10 @@ import net.lifeupapp.lifeup.http.vo.HttpResponse
 import net.lifeupapp.lifeup.http.vo.RawQueryVo
 import net.lifeupapp.lifeup.http.vo.wrapAsResponse
 import org.json.JSONException
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.InputStream
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.minutes
@@ -122,6 +133,130 @@ internal fun parseSmartListType(raw: String?): SmartListType {
 /** Provider default includes sub-tasks. Only an exact false, ignoring case, turns that off. */
 internal fun includeSubTasks(raw: String?): Boolean {
     return !raw.equals("false", ignoreCase = true)
+}
+
+internal fun NettyApplicationEngine.Configuration.configureCloudNetty() {
+    requestReadTimeoutSeconds = 90
+    responseWriteTimeoutSeconds = 30
+    tcpKeepAlive = true
+}
+
+internal fun Route.registerLaunchApiGet(launch: (String) -> Unit) {
+    get("/api") {
+        val urls = call.request.queryParameters.getAll("url")
+        val response = withContext(Dispatchers.IO) {
+            catchProviderFailure { urls?.forEach(launch) }.fold(
+                onSuccess = { HttpResponse.success("success") },
+                onFailure = { HttpResponse.error<String>(it) },
+            )
+        }
+        call.respond(response)
+    }
+}
+
+internal fun Route.registerEventsRoute(
+    execution: ProviderExecution = sharedProviderExecution,
+    admission: ProviderAdmission = sharedProviderAdmission,
+    isFresh: () -> Boolean = BroadcastGate::isFresh,
+    cached: () -> Boolean? = BroadcastGate::cached,
+    refresh: () -> Boolean? = { BroadcastGate.refresh() },
+    eventWs: () -> Boolean = { Settings.getInstance(appCtx).enableEventWs },
+) {
+    get("/events") {
+        val broadcasts = when {
+            isFresh() -> cached()
+            call.requestsLimitedConcurrency() ->
+                admission.read("GET /events#broadcast", "GET /events", execution, refresh)
+            else -> execution.run(PROVIDER_OPERATION_READ, "GET /events", block = refresh)
+        }
+        val after = call.request.queryParameters["after"]?.toLongOrNull() ?: 0L
+        val limit = (call.request.queryParameters["limit"]?.toIntOrNull() ?: 50).coerceIn(1, EventBuffer.CAPACITY)
+        call.respond(HttpResponse.success(EventsPage(EventHub.latestId, eventWs(), EventHub.since(after, limit), broadcasts)))
+    }
+}
+
+internal data class OpenedFile(val stream: InputStream, val contentType: ContentType = ContentType.Application.OctetStream)
+
+internal const val FILE_INLINE_MAX_BYTES = 4 * 1024 * 1024
+private const val FILE_CHUNK_BYTES = 16 * 1024
+private const val FILE_ROUTE = "GET /files/{url}"
+
+internal fun Route.registerFileDownloadRoute(
+    execution: ProviderExecution = sharedProviderExecution,
+    admission: ProviderAdmission = sharedProviderAdmission,
+    inlineMaxBytes: Int = FILE_INLINE_MAX_BYTES,
+    open: (String) -> OpenedFile?,
+) {
+    get("/files/{url?}") {
+        val param = call.parameters["url"]
+        if (param.isNullOrBlank()) {
+            call.respond(HttpResponse.error<String>(IllegalArgumentException("url is required")))
+            return@get
+        }
+
+        // The IO result can be discarded by prompt cancellation on return to the call.
+        // Keep stream ownership outside that dispatcher hop until the response is written.
+        var remainder: InputStream? = null
+        try {
+            val probe = {
+                val file = open(param) ?: throw FileNotFoundException()
+                val input = file.stream
+                remainder = input
+                val prefix = input.readPrefix(inlineMaxBytes + 1)
+                val content = ByteArrayContent(prefix, file.contentType)
+                if (prefix.size <= inlineMaxBytes) {
+                    remainder = null
+                    input.close()
+                    content.versions = listOf(ResourceEntityTagVersion(EntityTagVersion(sha256Hex(prefix), weak = false)))
+                }
+                content
+            }
+            val content = try {
+                if (call.requestsLimitedConcurrency()) admission.runHeavy(FILE_ROUTE, execution, probe)
+                else execution.run(PROVIDER_OPERATION_READ, FILE_ROUTE, block = probe)
+            } catch (busy: CloudBusyException) {
+                call.respondCloudBusy()
+                return@get
+            } catch (_: FileNotFoundException) {
+                call.respond(HttpStatusCode.NotFound, HttpResponse.error<String>("File not found", HttpStatusCode.NotFound.value))
+                return@get
+            } catch (error: SecurityException) {
+                call.respond(HttpStatusCode.Forbidden, HttpResponse.error<String>(error).copy(code = HttpStatusCode.Forbidden.value))
+                return@get
+            }
+
+            val input = remainder
+            if (input == null) {
+                call.response.header(HttpHeaders.CacheControl, RESOURCE_CACHE_CONTROL)
+                call.respond(content)
+            } else {
+                call.respondBytesWriter(contentType = content.contentType) {
+                    writeFully(content.bytes())
+                    withContext(Dispatchers.IO) {
+                        val buffer = ByteArray(FILE_CHUNK_BYTES)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            writeFully(buffer, 0, count)
+                        }
+                    }
+                }
+            }
+        } finally {
+            remainder?.let { withContext(NonCancellable + Dispatchers.IO) { runCatching { it.close() } } }
+        }
+    }
+}
+
+private fun InputStream.readPrefix(limit: Int): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(minOf(FILE_CHUNK_BYTES, limit))
+    while (output.size() < limit) {
+        val count = read(buffer, 0, minOf(buffer.size, limit - output.size()))
+        if (count < 0) break
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
 
 internal fun Route.registerTaskListRoutes(
@@ -335,7 +470,7 @@ object KtorService : LifeUpService {
     }
 
 
-    private fun createServer() = embeddedServer(Netty, port.value, watchPaths = emptyList()) {
+    private fun createServer() = embeddedServer(Netty, port = port.value, watchPaths = emptyList(), configure = { configureCloudNetty() }) {
         install(WebSockets)
         install(CallLogging)
         install(ContentNegotiation) {
@@ -356,10 +491,12 @@ object KtorService : LifeUpService {
         install(StatusPages) {
             exception<Throwable> { call, cause ->
                 logger.log(Level.WARNING, "Unhandled exception", cause)
-                call.respond(
-                    HttpStatusCode.InternalServerError,
-                    HttpResponse.error<String>(cause)
-                )
+                if (!call.response.isCommitted) {
+                    call.respond(
+                        HttpStatusCode.InternalServerError,
+                        HttpResponse.error<String>(cause)
+                    )
+                }
             }
         }
 
@@ -425,18 +562,9 @@ object KtorService : LifeUpService {
                 }
             }
 
-            get("/api") {
-                kotlin.runCatching {
-                    call.request.queryParameters.getAll("url")?.forEach { url ->
-                        logger.info("Got url: $url")
-                        LifeUpApi.startApiActivity(appCtx, url)
-                    }
-                    HttpResponse.success("success")
-                }.onSuccess {
-                    call.respond(it)
-                }.onFailure {
-                    call.respond(HttpResponse.error<String>(it))
-                }
+            registerLaunchApiGet { url ->
+                logger.info("Got url: $url")
+                LifeUpApi.startApiActivity(appCtx, url)
             }
 
             get("/api/contentprovider") {
@@ -446,20 +574,21 @@ object KtorService : LifeUpService {
                 }
             }
 
-            post<RawQueryVo>("/api") {
-                kotlin.runCatching {
-                    logger.info("Got url: ${it.url}")
-                    it.urls?.forEach {
-                        logger.info("Got url: $it")
-                        LifeUpApi.startApiActivity(appCtx, it)
-                    }
-                    it.url?.let { it1 -> LifeUpApi.startApiActivity(appCtx, it1) }
-                    HttpResponse.success("success")
-                }.onSuccess {
-                    call.respond(it)
-                }.onFailure {
-                    call.respond(HttpResponse.error<String>(it))
+            post<RawQueryVo>("/api") { body ->
+                val response = withContext(Dispatchers.IO) {
+                    catchProviderFailure {
+                        logger.info("Got url: ${body.url}")
+                        body.urls?.forEach { url ->
+                            logger.info("Got url: $url")
+                            LifeUpApi.startApiActivity(appCtx, url)
+                        }
+                        body.url?.let { url -> LifeUpApi.startApiActivity(appCtx, url) }
+                    }.fold(
+                        onSuccess = { HttpResponse.success("success") },
+                        onFailure = { HttpResponse.error<String>(it) },
+                    )
                 }
+                call.respond(response)
             }
 
             post<RawQueryVo>("/api/contentprovider") { body ->
@@ -468,18 +597,8 @@ object KtorService : LifeUpService {
                 }
             }
 
-            get("/files/{url}") {
-                val param = call.parameters["url"]
-                if (param.isNullOrBlank()) {
-                    call.respond(HttpResponse.error<String>(IllegalArgumentException("url is required")))
-                } else {
-                    logger.info("Got url: $param")
-                    call.respondOutputStream {
-                        appCtx.contentResolver.openInputStream(Uri.parse(param))?.use {
-                            it.copyTo(this)
-                        }
-                    }
-                }
+            registerFileDownloadRoute { param ->
+                appCtx.contentResolver.openInputStream(Uri.parse(param))?.let { OpenedFile(it) }
             }
 
             post("/files/upload") {
@@ -491,13 +610,15 @@ object KtorService : LifeUpService {
                         is PartData.FileItem -> {
                             val fileName = part.originalFileName
                                 ?: "uploaded_image_${System.currentTimeMillis()}.jpg"
-                            val fileBytes = part.streamProvider().readBytes()
-                            val tempFile = File(appCtx.externalCacheDir, fileName)
-                            tempFile.writeBytes(fileBytes)
+                            withContext(Dispatchers.IO) {
+                                val fileBytes = part.streamProvider().use { it.readBytes() }
+                                val tempFile = File(appCtx.externalCacheDir, fileName)
+                                tempFile.writeBytes(fileBytes)
 
-                            // Use FileProvider so external apps can read the exported file safely.
-                            val contentUri = tempFile.getUriForFile()
-                            uploadedFiles.add(contentUri)
+                                // Use FileProvider so external apps can read the exported file safely.
+                                val contentUri = tempFile.getUriForFile()
+                                uploadedFiles.add(contentUri)
+                            }
                         }
 
                         else -> {}
@@ -915,7 +1036,9 @@ object KtorService : LifeUpService {
 
                             is PartData.FileItem -> {
                                 fileName = part.originalFileName ?: "backup.lfbak"
-                                fileBytes = part.streamProvider().readBytes()
+                                fileBytes = withContext(Dispatchers.IO) {
+                                    part.streamProvider().use { it.readBytes() }
+                                }
                             }
 
                             else -> {}
@@ -925,18 +1048,20 @@ object KtorService : LifeUpService {
 
                     val finalFileBytes = fileBytes
                     if (finalFileBytes != null) {
-                        val tempFile = File(appCtx.externalCacheDir, "temp_$fileName")
-                        tempFile.writeBytes(finalFileBytes)
+                        withContext(Dispatchers.IO) {
+                            val tempFile = File(appCtx.externalCacheDir, "temp_$fileName")
+                            tempFile.writeBytes(finalFileBytes)
 
-                        val contentUri = tempFile.getUriForFile()
-                        val intent = Intent().apply {
-                            action = Intent.ACTION_VIEW
-                            setDataAndType(contentUri, "application/octet-stream")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            setPackage(Val.LIFEUP_PACKAGE_NAME) // Target the LifeUp app explicitly.
+                            val contentUri = tempFile.getUriForFile()
+                            val intent = Intent().apply {
+                                action = Intent.ACTION_VIEW
+                                setDataAndType(contentUri, "application/octet-stream")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                setPackage(Val.LIFEUP_PACKAGE_NAME) // Target the LifeUp app explicitly.
+                            }
+                            appCtx.startActivity(intent)
                         }
-                        appCtx.startActivity(intent)
                         call.respond(HttpResponse.success("File uploaded and BackupActivity launched"))
                     } else {
                         call.respond(HttpResponse.error<String>("No file received"))
@@ -945,20 +1070,7 @@ object KtorService : LifeUpService {
                 }
             }
 
-            get("/events") {
-                val after = call.request.queryParameters["after"]?.toLongOrNull() ?: 0L
-                val limit = (call.request.queryParameters["limit"]?.toIntOrNull() ?: 50).coerceIn(1, EventBuffer.CAPACITY)
-                call.respond(
-                    HttpResponse.success(
-                        EventsPage(
-                            latestId = EventHub.latestId,
-                            eventWs = Settings.getInstance(appCtx).enableEventWs,
-                            events = EventHub.since(after, limit),
-                            broadcasts = BroadcastGate.refresh(),
-                        )
-                    )
-                )
-            }
+            registerEventsRoute()
 
             if (Settings.getInstance(appCtx).enableEventWs) {
                 webSocket("/events") {

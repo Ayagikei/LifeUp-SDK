@@ -73,7 +73,8 @@ class ProviderConcurrencyTest {
             "LifeUp Cloud is busy; the request was not started. Retry later.",
             CloudBusyException.MESSAGE,
         )
-        assertEquals(9, LIGHT_PROVIDER_ROUTES.size)
+        assertTrue("GET /events" in LIGHT_PROVIDER_ROUTES)
+        assertEquals(10, LIGHT_PROVIDER_ROUTES.size)
     }
 
     @Test(timeout = 20_000)

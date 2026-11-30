@@ -16,6 +16,11 @@ object BroadcastGate {
     private const val TTL_MS = 5_000L
     private val lock = Any()
 
+    fun isFresh(): Boolean {
+        val refreshedAt = at
+        return status == Status.Unsupported ||
+            (refreshedAt != 0L && SystemClock.elapsedRealtime() - refreshedAt < TTL_MS)
+    }
     fun cached(): Boolean? = when (status) {
         Status.On -> true
         Status.Off -> false
@@ -46,7 +51,6 @@ object BroadcastGate {
     private fun query() {
         try {
             val bundle = LifeUpApi.callApiWithContentProvider("query", "key=broadcast")
-            at = SystemClock.elapsedRealtime()
             if (bundle == null) {
                 status = Status.Unknown
                 return
@@ -63,6 +67,7 @@ object BroadcastGate {
             status = if (bundle.getBoolean("enabled")) Status.On else Status.Off
         } catch (_: Exception) {
             status = Status.Unknown
+        } finally {
             at = SystemClock.elapsedRealtime()
         }
     }
