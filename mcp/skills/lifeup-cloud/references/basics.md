@@ -67,6 +67,8 @@ Minimal shapes:
 
 `purchase_limit`: `[{ "limitType": 0, "limitNumber": 5 }]`.  
 `effects`: `[{ "type": 2, "info": { "min": 100, "max": 200 } }]`.  
+`conditions_json`: `[{ "type": 10, "related_id": 1, "target": 5 }]` (canonical snake_case `related_id`, not query's `relatedId`; see `help` `achievement`).
+
 Item rewards / shop limits / effects tables: `help` `item_structures`.
 
 `extendInfo` inside `purchase_limit` is itself a JSON string.

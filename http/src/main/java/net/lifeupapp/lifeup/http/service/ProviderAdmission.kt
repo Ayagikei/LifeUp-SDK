@@ -37,6 +37,7 @@ internal const val PROVIDER_ADMISSION_WAIT_MS = 20_000L
  */
 internal val LIGHT_PROVIDER_ROUTES: Set<String> = setOf(
     "GET /info",
+    "GET /events",
     "GET /coin",
     "GET /tasks_categories",
     "GET /items_categories",
@@ -140,16 +141,31 @@ internal class ProviderAdmission(
         batchSize: Int,
         execution: ProviderExecution,
         block: () -> T,
+    ): T = runWithPermit(commandSemaphore, PROVIDER_OPERATION_COMMAND, route, batchSize, execution, block)
+
+    internal suspend fun <T> runHeavy(
+        route: String,
+        execution: ProviderExecution,
+        block: () -> T,
+    ): T = runWithPermit(heavySemaphore, PROVIDER_OPERATION_READ, route, null, execution, block)
+
+    private suspend fun <T> runWithPermit(
+        semaphore: Semaphore,
+        operation: String,
+        route: String,
+        batchSize: Int?,
+        execution: ProviderExecution,
+        block: () -> T,
     ): T {
         var acquired = false
         var handedOff = false
         val waitStart = nanoTime()
         try {
-            acquired = commandSemaphore.tryAcquireWithin(waitTimeoutMs)
+            acquired = semaphore.tryAcquireWithin(waitTimeoutMs)
             val queueMs = elapsedMs(waitStart)
             if (!acquired) {
                 execution.recordUnstarted(
-                    PROVIDER_OPERATION_COMMAND,
+                    operation,
                     route,
                     batchSize,
                     queueMs,
@@ -160,7 +176,7 @@ internal class ProviderAdmission(
             coroutineContext.ensureActive()
             handedOff = true
             return execution.run(
-                operation = PROVIDER_OPERATION_COMMAND,
+                operation = operation,
                 route = route,
                 batchSize = batchSize,
                 limited = true,
@@ -170,7 +186,7 @@ internal class ProviderAdmission(
         } catch (error: Throwable) {
             if (!handedOff && error !is CloudBusyException) {
                 execution.recordUnstarted(
-                    PROVIDER_OPERATION_COMMAND,
+                    operation,
                     route,
                     batchSize,
                     elapsedMs(waitStart),
@@ -179,7 +195,7 @@ internal class ProviderAdmission(
             }
             throw error
         } finally {
-            if (acquired) commandSemaphore.release()
+            if (acquired) semaphore.release()
         }
     }
 

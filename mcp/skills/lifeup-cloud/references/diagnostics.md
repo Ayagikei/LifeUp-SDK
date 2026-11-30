@@ -6,6 +6,8 @@ Reference for Cloud HTTP `GET /diagnostics` and MCP `get_diagnostics`. Agent wor
 
 Cloud runs blocking ContentProvider query and call work on `Dispatchers.IO` (Kotlin coroutine I/O pool). App-level locks and sequential URLs inside `call_api_batch` still apply. MCP sends `X-LifeUp-Concurrency: limited` on every Cloud HTTP request, including `GET /diagnostics`. A Cloud that understands it queues heavy reads (max 4) and commands (max 2) for at most 20s and leaves light reads unqueued. HTTP 503 with body code 10003 means that request was not started. Back off and retry later; do not hammer, and do not loop `get_diagnostics`. MCP does not retry automatically. MCP uses one HTTP deadline per request (default 30000 ms); set `LIFEUP_TIMEOUT_MS` to 1–120000 ms. Invalid values fail MCP startup. After a command timeout the write outcome is unknown—verify state before repeating.
 
+`GET /events` refreshes broadcast status as an unqueued light read (`events.broadcast_status`). With `X-LifeUp-Concurrency: limited`, `GET /files/{url}` runs on `Dispatchers.IO` (`files.get`); each request takes a heavy permit, even for the same URL.
+
 ## HTTP: `GET /diagnostics`
 
 Same `Authorization` rules as other Cloud APIs when a token is configured (raw token value, not a `Bearer` prefix).

@@ -30,3 +30,5 @@ MCP cannot receive Android broadcasts itself.
 ## Event names
 
 Same as the LifeUp wiki (`app.lifeup.task.complete`, `feelings.add`, …).
+
+`app.lifeup.item.use` includes `inventory_record_id` (Long) when the persisted ID is greater than zero. When present, match it to a `GET /inventory_records` row with `resCode = 1` to reconcile or deduplicate item uses across Cloud or LifeUp restarts.

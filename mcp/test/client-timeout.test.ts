@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { EventEmitter, once } from "node:events"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
@@ -297,46 +298,58 @@ test("network errors stay network errors", async () => {
   assert.equal(error.message, "fetch failed")
 })
 
-test("loopback stalls share one real fetch deadline and do not retry", { timeout: 3000 }, async () => {
-  const header = await listen((req, res) => {
-    header.paths.push(req.url ?? "")
-    req.on("close", () => {
-      header.closed += 1
-    })
-    void res
-  })
-  try {
-    const client = new LifeUpClient("127.0.0.1", header.port, "secret-token", undefined, 150)
-    assertTimeout(
-      await rejection(client.get("/info", { access_token: "query-secret" })),
-      /^GET \/info timed out after 0\.15s$/,
-      /query-secret|secret-token/,
-    )
-    assert.deepEqual(header.paths, ["/info?access_token=query-secret"])
-    assert.equal(header.hits, 1)
-    assert.equal(await settled(header), 1)
-  } finally {
-    await closeServer(header.server)
-  }
+test("loopback GET times out waiting for response headers without retrying", { timeout: 3000 }, async (t) => {
+  const paths: string[] = []
+  const server = await listen((req) => paths.push(req.url ?? ""))
+  t.after(() => closeServer(server.server))
+  t.mock.timers.enable({ apis: ["setTimeout"] })
 
-  const body = await listen((req, res) => {
-    req.on("close", () => {
-      body.closed += 1
-    })
+  const received = once(server.server, "request", { signal: t.signal })
+  const client = new LifeUpClient("127.0.0.1", server.port, "secret-token", undefined, 150)
+  const pending = rejection(client.get("/info", { access_token: "query-secret" }))
+
+  const [, response] = await received
+  const closed = once(response, "close", { signal: t.signal })
+  t.mock.timers.tick(150)
+  const [error] = await Promise.all([pending, closed])
+  assertTimeout(error, /^GET \/info timed out after 0\.15s$/, /query-secret|secret-token/)
+  assert.deepEqual(paths, ["/info?access_token=query-secret"])
+})
+
+test("loopback POST times out reading the response body without retrying", { timeout: 3000 }, async (t) => {
+  const server = await listen((_req, res) => {
     res.writeHead(200, { "content-type": "application/json" })
+    res.flushHeaders()
   })
-  try {
-    const client = new LifeUpClient("127.0.0.1", body.port, undefined, undefined, 150)
-    assertTimeout(
-      await rejection(client.callApis(["lifeup://api/complete?id=1&note=body-secret"])),
-      /^POST \/api\/contentprovider timed out after 0\.15s; outcome unknown, check state before retry$/,
-      /body-secret|lifeup:/,
-    )
-    assert.equal(body.hits, 1)
-    assert.equal(await settled(body), 1)
-  } finally {
-    await closeServer(body.server)
-  }
+  t.after(() => closeServer(server.server))
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+
+  const received = once(server.server, "request", { signal: t.signal })
+  const body = new EventEmitter()
+  const reading = once(body, "reading", { signal: t.signal })
+  const client = new LifeUpClient("127.0.0.1", server.port, undefined, async (url, init) => {
+    const response = await fetch(url, init)
+    return {
+      status: response.status,
+      text() {
+        const pending = response.text()
+        body.emit("reading")
+        return pending
+      },
+    }
+  }, 150)
+  const pending = rejection(client.callApis(["lifeup://api/complete?id=1&note=body-secret"]))
+
+  const [[, response]] = await Promise.all([received, reading])
+  const closed = once(response, "close", { signal: t.signal })
+  t.mock.timers.tick(150)
+  const [error] = await Promise.all([pending, closed])
+  assertTimeout(
+    error,
+    /^POST \/api\/contentprovider timed out after 0\.15s; outcome unknown, check state before retry$/,
+    /body-secret|lifeup:/,
+  )
+  assert.equal(server.hits, 1)
 })
 
 test("loopback GET and 304 succeed inside the deadline", { timeout: 3000 }, async () => {
@@ -427,12 +440,10 @@ type Probe = {
   server: Server
   port: number
   hits: number
-  closed: number
-  paths: string[]
 }
 
 async function listen(onRequest: (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void): Promise<Probe> {
-  const probe: Probe = { server: undefined as unknown as Server, port: 0, hits: 0, closed: 0, paths: [] }
+  const probe: Probe = { server: undefined as unknown as Server, port: 0, hits: 0 }
   const server = createServer((req, res) => {
     probe.hits += 1
     onRequest(req, res)
@@ -441,12 +452,6 @@ async function listen(onRequest: (req: import("node:http").IncomingMessage, res:
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
   probe.port = (server.address() as AddressInfo).port
   return probe
-}
-
-async function settled(probe: Probe): Promise<number> {
-  const started = Date.now()
-  while (probe.closed < 1 && Date.now() - started < 1000) await delay(10)
-  return probe.closed
 }
 
 async function closeServer(server: Server): Promise<void> {

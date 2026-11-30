@@ -212,6 +212,7 @@ Using `No Action`+`Broadcast return value` can achieve this effect in a more con
 | item_id    | item id      | 1                 |
 | name       | item name    | Break 10 branches |
 | amount     | use quantity | 1                 |
+| inventory_record_id | optional persisted inventory record ID (Long, included when > 0; matches `GET /inventory_records` with `resCode = 1` for backfill/deduplication; omitted on older versions or when unavailable) | 42 |
 
 ### Synthesis complete
 
