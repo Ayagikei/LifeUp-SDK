@@ -60,6 +60,7 @@ import net.lifeupapp.lifeup.http.service.KtorService
 import net.lifeupapp.lifeup.http.service.LifeUpService
 import net.lifeupapp.lifeup.http.utils.CloudControl
 import net.lifeupapp.lifeup.http.utils.getIpAddressListInLocalNetwork
+import net.lifeupapp.lifeup.http.ui.FloatingWindowController
 import net.lifeupapp.lifeup.http.ui.showIpAddressCopyDialog
 import net.lifeupapp.lifeup.http.utils.setHtmlText
 
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
     private var latestServiceError: Throwable? = null
     // Result of the last background LifeUp check; null until the first check finishes.
     private var lifeupStatus: LifeUpStatus? = null
+    private var pendingShowFloatingWindow = false
 
     private var localIpAddresses: List<String> = emptyList()
     private val resultLauncher =
@@ -114,6 +116,13 @@ class MainActivity : AppCompatActivity() {
         updatePermissionStatus()
         updateLocalIpAddress()
         refreshBroadcastStatus()
+        if (pendingShowFloatingWindow) {
+            pendingShowFloatingWindow = false
+            if (FloatingWindowController.canDrawOverlays(this)) {
+                showFloatingWindowOrRequestPermission()
+            }
+        }
+        renderFloatingWindowState(FloatingWindowController.isShowing.value)
     }
 
     private fun initView() {
@@ -141,6 +150,12 @@ class MainActivity : AppCompatActivity() {
                     if (port > 0) {
                         updateLocalIpAddress()
                     }
+                }
+            }
+
+            launch {
+                FloatingWindowController.isShowing.collect { showing ->
+                    renderFloatingWindowState(showing)
                 }
             }
 
@@ -291,6 +306,19 @@ class MainActivity : AppCompatActivity() {
             }
             updateLocalIpAddress()
         }
+        binding.switchFloatingWindow.setOnCheckedChangeListener { buttonView, isChecked ->
+            if (!buttonView.isUserTriggeredCheckChange()) {
+                return@setOnCheckedChangeListener
+            }
+            if (isChecked) {
+                showFloatingWindowOrRequestPermission()
+            } else {
+                FloatingWindowController.hide()
+            }
+        }
+        binding.btnFloatingWindowInfo.setOnClickListener {
+            showFloatingWindowInfoDialog()
+        }
 
         binding.btnCopyIp.setOnClickListener {
             updateLocalIpAddress()
@@ -298,7 +326,6 @@ class MainActivity : AppCompatActivity() {
                 showIpAddressCopyDialog(localIpAddresses, KtorService.port.value)
             }
         }
-
         binding.tvCloudSchemeStart.text = CloudControl.URL_START
         binding.tvCloudSchemeStop.text = CloudControl.URL_STOP
         binding.tvCloudSchemeStart.setOnClickListener { copyCloudScheme(CloudControl.URL_START) }
@@ -353,11 +380,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             binding.includeOverlayConfig.btn.setOnClickListener {
-                val intent = Intent(ACTION_MANAGE_OVERLAY_PERMISSION)
-                intent.data = Uri.parse("package:$packageName")
-                startActivity(intent)
+                openOverlayPermissionSettings()
             }
         } else {
             binding.includeOverlayConfig.btn.isGone = true
@@ -423,6 +448,48 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun renderFloatingWindowState(isShowing: Boolean) {
+        if (!::binding.isInitialized) return
+        if (binding.switchFloatingWindow.isChecked != isShowing) {
+            binding.switchFloatingWindow.isChecked = isShowing
+        }
+    }
+
+    private fun showFloatingWindowOrRequestPermission() {
+        when (FloatingWindowController.show(this)) {
+            FloatingWindowController.ShowResult.SHOWN -> {
+                renderFloatingWindowState(true)
+            }
+
+            FloatingWindowController.ShowResult.PERMISSION_REQUIRED -> {
+                pendingShowFloatingWindow = true
+                Toast.makeText(
+                    this,
+                    R.string.floating_window_permission_required,
+                    Toast.LENGTH_SHORT,
+                ).show()
+                openOverlayPermissionSettings()
+            }
+
+            FloatingWindowController.ShowResult.FAILED -> {
+                Toast.makeText(
+                    this,
+                    R.string.floating_window_show_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    private fun openOverlayPermissionSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val intent = Intent(ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+        runCatching {
+            startActivity(intent)
+        }.onFailure {
+            Log.w("MainActivity", "Failed to open overlay permission settings", it)
+        }
+    }
     private fun getServiceErrorMessage(error: Throwable): String {
         val localizedMessage = error.localizedMessage
         return when {
@@ -503,7 +570,7 @@ class MainActivity : AppCompatActivity() {
                 row.btn.isGone = false
             }
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             binding.includeOverlayConfig.btn.isGone = true
         }
 
@@ -667,6 +734,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun CompoundButton.isUserTriggeredCheckChange(): Boolean {
         return isPressed
+    }
+
+    private fun showFloatingWindowInfoDialog() {
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.floating_window_info_title)
+            .setMessage(R.string.floating_window_desc)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+        dialog.findViewById<TextView>(com.google.android.material.R.id.message)?.apply {
+            setLineSpacing(0f, 1.3f)
+        }
     }
 
     private fun showQrcodeHelpDialog() {

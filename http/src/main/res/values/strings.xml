@@ -102,4 +102,22 @@
     <string name="lifeup_status_not_installed">LifeUp is not installed. Install LifeUp first.</string>
 
     <string name="status_badge_unknown">Unknown (LifeUp not running)</string>
+
+    <string name="floating_window_open">Floating window</string>
+    <string name="floating_window_close">Close floating window</string>
+    <string name="floating_window_switch">Floating window</string>
+    <string name="floating_window_info_title">About floating window</string>
+    <string name="floating_window_info_desc">About the floating window</string>
+    <string name="floating_window_desc">Shows the server status and uptime over other apps with a quick start/stop button.\n\nKeeping a visible overlay window can also help prevent aggressive background cleanup on some devices, though results vary by system.</string>
+    <string name="floating_window_permission_required">Overlay permission is required to show the floating window.</string>
+    <string name="floating_window_show_failed">Could not show the floating window.</string>
+    <string name="floating_window_status_running">Running</string>
+    <string name="floating_window_status_starting">Starting…</string>
+    <string name="floating_window_status_stopped">Stopped</string>
+    <string name="floating_window_status_error">Error</string>
+    <string name="floating_window_action_start">Start service</string>
+    <string name="floating_window_action_stop">Stop service</string>
+    <string name="floating_window_open_app">Open LifeUp Cloud</string>
+    <string name="floating_window_port_meta">Port %1$d</string>
+    <string name="floating_window_error_background_restricted">Open app to start</string>
 </resources>

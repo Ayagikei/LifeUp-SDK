@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">LifeUp غير مثبّت. ثبّت LifeUp أولاً.</string>
 
     <string name="status_badge_unknown">غير معروف (LifeUp لا يعمل)</string>
+
+    <string name="floating_window_open">نافذة عائمة</string>
+    <string name="floating_window_close">إغلاق النافذة العائمة</string>
+    <string name="floating_window_switch">نافذة عائمة</string>
+    <string name="floating_window_info_title">حول النافذة العائمة</string>
+    <string name="floating_window_info_desc">حول النافذة العائمة</string>
+    <string name="floating_window_desc">تعرض حالة الخادم ومدة التشغيل فوق التطبيقات الأخرى مع زر بدء/إيقاف سريع.\n\nالحفاظ على نافذة عائمة مرئية يساعد أيضاً على منع إغلاق الخلفية العنيف على بعض الأجهزة، رغم أن النتائج تختلف حسب النظام.</string>
+    <string name="floating_window_permission_required">يلزم إذن العرض فوق التطبيقات لعرض النافذة العائمة.</string>
+    <string name="floating_window_show_failed">تعذر عرض النافذة العائمة.</string>
+    <string name="floating_window_status_running">يعمل</string>
+    <string name="floating_window_status_starting">جاري البدء…</string>
+    <string name="floating_window_status_stopped">متوقف</string>
+    <string name="floating_window_status_error">خطأ</string>
+    <string name="floating_window_action_start">بدء الخدمة</string>
+    <string name="floating_window_action_stop">إيقاف الخدمة</string>
+    <string name="floating_window_open_app">فتح LifeUp Cloud</string>
+    <string name="floating_window_port_meta">المنفذ %1$d</string>
+    <string name="floating_window_error_background_restricted">افتح التطبيق للبدء</string>
 </resources>

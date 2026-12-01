@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">LifeUp no está instalado. Instala LifeUp primero.</string>
 
     <string name="status_badge_unknown">Desconocido (LifeUp no se ejecuta)</string>
+
+    <string name="floating_window_open">Ventana flotante</string>
+    <string name="floating_window_close">Cerrar ventana flotante</string>
+    <string name="floating_window_switch">Ventana flotante</string>
+    <string name="floating_window_info_title">Acerca de la ventana flotante</string>
+    <string name="floating_window_info_desc">Acerca de la ventana flotante</string>
+    <string name="floating_window_desc">Muestra el estado del servidor y el tiempo de actividad sobre otras aplicaciones con un botón de inicio/parada rápida.\n\nMantener una ventana flotante visible también puede ayudar a prevenir la limpieza agresiva en segundo plano en algunos dispositivos, aunque los resultados varían según el sistema.</string>
+    <string name="floating_window_permission_required">Se requiere permiso de superposición para mostrar la ventana flotante.</string>
+    <string name="floating_window_show_failed">No se pudo mostrar la ventana flotante.</string>
+    <string name="floating_window_status_running">En ejecución</string>
+    <string name="floating_window_status_starting">Iniciando…</string>
+    <string name="floating_window_status_stopped">Detenido</string>
+    <string name="floating_window_status_error">Error</string>
+    <string name="floating_window_action_start">Iniciar servicio</string>
+    <string name="floating_window_action_stop">Detener servicio</string>
+    <string name="floating_window_open_app">Abrir LifeUp Cloud</string>
+    <string name="floating_window_port_meta">Puerto %1$d</string>
+    <string name="floating_window_error_background_restricted">Abre la aplicación para iniciar</string>
 </resources>

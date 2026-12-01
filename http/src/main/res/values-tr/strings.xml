@@ -95,4 +95,21 @@
     <string name="lifeup_status_not_installed">LifeUp yüklü değil. Önce LifeUp uygulamasını yükleyin.</string>
 
     <string name="status_badge_unknown">Bilinmiyor (LifeUp çalışmıyor)</string>
+
+    <string name="floating_window_open">Kayan pencere</string>
+    <string name="floating_window_close">Kayan pencereyi kapat</string>
+    <string name="floating_window_switch">Kayan pencere</string>
+    <string name="floating_window_info_title">Kayan pencere hakkında</string>
+    <string name="floating_window_info_desc">Kayan pencere hakkında</string>
+    <string name="floating_window_desc">Sunucu durumunu ve çalışma süresini diğer uygulamaların üzerinde hızlı başlat/durdur düğmesiyle gösterir.\n\nGörünür bir kayan pencere tutmak, bazı cihazlarda agresif arka plan temizliğini önlemeye de yardımcı olabilir, ancak sonuçlar sisteme göre değişir.</string>
+    <string name="floating_window_permission_required">Kayan pencereyi göstermek için overlay izni gereklidir.</string>
+    <string name="floating_window_show_failed">Kayan pencere gösterilemedi.</string>
+    <string name="floating_window_status_running">Çalışıyor</string>
+    <string name="floating_window_status_starting">Başlatılıyor…</string>
+    <string name="floating_window_status_stopped">Durduruldu</string>
+    <string name="floating_window_status_error">Hata</string>
+    <string name="floating_window_action_start">Hizmeti başlat</string>
+    <string name="floating_window_action_stop">Hizmeti durdur</string>
+    <string name="floating_window_open_app">LifeUp Cloud\'u aç</string>    <string name="floating_window_port_meta">Port %1$d</string>
+    <string name="floating_window_error_background_restricted">Başlatmak için uygulamayı aç</string>
 </resources>
