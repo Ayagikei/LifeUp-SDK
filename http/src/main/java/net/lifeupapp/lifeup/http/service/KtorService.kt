@@ -330,11 +330,14 @@ object KtorService : LifeUpService {
 
     private val _isRunning = MutableStateFlow(LifeUpService.RunningState.NOT_RUNNING)
     private val _errorMessage = MutableStateFlow<Throwable?>(null)
+    private val _startedAtElapsedMs = MutableStateFlow<Long?>(null)
     private var server: NettyApplicationEngine? = null
     private var lastRequestTime = 0L
     private var isStarting = false
     private var isStopping = false
 
+    val startedAtElapsedMs: StateFlow<Long?>
+        get() = _startedAtElapsedMs
     override val isRunning: StateFlow<LifeUpService.RunningState>
         get() = _isRunning
 
@@ -408,6 +411,7 @@ object KtorService : LifeUpService {
                     wakeLockManager.stayAwake(duration.minutes.toLong(DurationUnit.MILLISECONDS))
                     EventHub.start(appCtx)
                     mDnsService.registerNsdService(port.value)
+                    _startedAtElapsedMs.value = SystemClock.elapsedRealtime()
                     _isRunning.value = LifeUpService.RunningState.RUNNING
                 } else {
                     throw Exception("Server failed to start after multiple retries")
@@ -415,6 +419,7 @@ object KtorService : LifeUpService {
             } catch (e: Exception) {
                 logger.log(Level.SEVERE, "Failed to start server", e)
                 _errorMessage.value = e
+                _startedAtElapsedMs.value = null
                 _isRunning.value = LifeUpService.RunningState.NOT_RUNNING
                 server?.stop(1000, 2000)
                 server = null
@@ -457,6 +462,7 @@ object KtorService : LifeUpService {
             wakeLockManager.release()
             mDnsService.unregisterNsdService()
             _errorMessage.value = null
+            _startedAtElapsedMs.value = null
             _isRunning.value = LifeUpService.RunningState.NOT_RUNNING
 
             // Give the runtime a moment to release networking resources.

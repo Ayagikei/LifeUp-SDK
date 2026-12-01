@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">LifeUp belum terpasang. Pasang LifeUp terlebih dahulu.</string>
 
     <string name="status_badge_unknown">Tidak diketahui (LifeUp tidak berjalan)</string>
+
+    <string name="floating_window_open">Jendela mengambang</string>
+    <string name="floating_window_close">Tutup jendela mengambang</string>
+    <string name="floating_window_switch">Jendela mengambang</string>
+    <string name="floating_window_info_title">Tentang jendela mengambang</string>
+    <string name="floating_window_info_desc">Tentang jendela mengambang</string>
+    <string name="floating_window_desc">Menampilkan status server dan waktu aktif di atas aplikasi lain dengan tombol mulai/berhenti cepat.\n\nMenjaga jendela mengambang tetap terlihat juga dapat membantu mencegah pembersihan latar belakang agresif di beberapa perangkat, meskipun hasilnya bervariasi menurut sistem.</string>
+    <string name="floating_window_permission_required">Izin overlay diperlukan untuk menampilkan jendela mengambang.</string>
+    <string name="floating_window_show_failed">Tidak dapat menampilkan jendela mengambang.</string>
+    <string name="floating_window_status_running">Berjalan</string>
+    <string name="floating_window_status_starting">Memulai…</string>
+    <string name="floating_window_status_stopped">Berhenti</string>
+    <string name="floating_window_status_error">Kesalahan</string>
+    <string name="floating_window_action_start">Mulai layanan</string>
+    <string name="floating_window_action_stop">Hentikan layanan</string>
+    <string name="floating_window_open_app">Buka LifeUp Cloud</string>
+    <string name="floating_window_port_meta">Port %1$d</string>
+    <string name="floating_window_error_background_restricted">Buka aplikasi untuk memulai</string>
 </resources>

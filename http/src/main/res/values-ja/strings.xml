@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">LifeUp がインストールされていません。先に LifeUp をインストールしてください。</string>
 
     <string name="status_badge_unknown">不明（LifeUp 未実行）</string>
+
+    <string name="floating_window_open">フローティングウィンドウ</string>
+    <string name="floating_window_close">フローティングウィンドウを閉じる</string>
+    <string name="floating_window_switch">フローティングウィンドウ</string>
+    <string name="floating_window_info_title">フローティングウィンドウについて</string>
+    <string name="floating_window_info_desc">フローティングウィンドウについて</string>
+    <string name="floating_window_desc">他のアプリの上でサーバーステータスと稼働時間を表示し、クイック起動/停止ボタンを提供します。\n\n表示されたフローティングウィンドウを保持すると、一部のデバイスでアグレッシブなバックグラウンドクリーンアップを防ぐのにも役立ちますが、結果はシステムによって異なります。</string>
+    <string name="floating_window_permission_required">フローティングウィンドウを表示するにはオーバーレイ権限が必要です。</string>
+    <string name="floating_window_show_failed">フローティングウィンドウを表示できませんでした。</string>
+    <string name="floating_window_status_running">実行中</string>
+    <string name="floating_window_status_starting">起動中…</string>
+    <string name="floating_window_status_stopped">停止</string>
+    <string name="floating_window_status_error">エラー</string>
+    <string name="floating_window_action_start">サービスを開始</string>
+    <string name="floating_window_action_stop">サービスを停止</string>
+    <string name="floating_window_open_app">LifeUp Cloud を開く</string>
+    <string name="floating_window_port_meta">ポート %1$d</string>
+    <string name="floating_window_error_background_restricted">アプリを開いて起動</string>
 </resources>

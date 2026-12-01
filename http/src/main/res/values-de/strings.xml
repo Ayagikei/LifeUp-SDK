@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">LifeUp ist nicht installiert. Installieren Sie zuerst LifeUp.</string>
 
     <string name="status_badge_unknown">Unbekannt (LifeUp läuft nicht)</string>
+
+    <string name="floating_window_open">Schwebefenster</string>
+    <string name="floating_window_close">Schwebefenster schließen</string>
+    <string name="floating_window_switch">Schwebefenster</string>
+    <string name="floating_window_info_title">Über das Schwebefenster</string>
+    <string name="floating_window_info_desc">Über das Schwebefenster</string>
+    <string name="floating_window_desc">Zeigt Serverstatus und Laufzeit über anderen Apps mit einer Schnellstart/Stopp-Schaltfläche an.\n\nEin sichtbares Schwebefenster kann auf manchen Geräten auch aggressives Hintergrund-Cleanup verhindern, Ergebnisse variieren je nach System.</string>
+    <string name="floating_window_permission_required">Overlay-Berechtigung ist erforderlich, um das Schwebefenster anzuzeigen.</string>
+    <string name="floating_window_show_failed">Schwebefenster konnte nicht angezeigt werden.</string>
+    <string name="floating_window_status_running">Läuft</string>
+    <string name="floating_window_status_starting">Startet…</string>
+    <string name="floating_window_status_stopped">Gestoppt</string>
+    <string name="floating_window_status_error">Fehler</string>
+    <string name="floating_window_action_start">Dienst starten</string>
+    <string name="floating_window_action_stop">Dienst stoppen</string>
+    <string name="floating_window_open_app">LifeUp Cloud öffnen</string>
+    <string name="floating_window_port_meta">Port %1$d</string>
+    <string name="floating_window_error_background_restricted">App zum Starten öffnen</string>
 </resources>

@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">LifeUp не установлен. Сначала установите LifeUp.</string>
 
     <string name="status_badge_unknown">Неизвестно (LifeUp не запущен)</string>
+
+    <string name="floating_window_open">Плавающее окно</string>
+    <string name="floating_window_close">Закрыть плавающее окно</string>
+    <string name="floating_window_switch">Плавающее окно</string>
+    <string name="floating_window_info_title">О плавающем окне</string>
+    <string name="floating_window_info_desc">О плавающем окне</string>
+    <string name="floating_window_desc">Показывает состояние сервера и время работы поверх других приложений с кнопкой быстрого запуска/остановки.\n\nВидимое плавающее окно также может помочь предотвратить агрессивную очистку фоновых процессов на некоторых устройствах, хотя результаты зависят от системы.</string>
+    <string name="floating_window_permission_required">Для отображения плавающего окна требуется разрешение на overlay.</string>
+    <string name="floating_window_show_failed">Не удалось показать плавающее окно.</string>
+    <string name="floating_window_status_running">Работает</string>
+    <string name="floating_window_status_starting">Запуск…</string>
+    <string name="floating_window_status_stopped">Остановлено</string>
+    <string name="floating_window_status_error">Ошибка</string>
+    <string name="floating_window_action_start">Запустить службу</string>
+    <string name="floating_window_action_stop">Остановить службу</string>
+    <string name="floating_window_open_app">Открыть LifeUp Cloud</string>
+    <string name="floating_window_port_meta">Порт %1$d</string>
+    <string name="floating_window_error_background_restricted">Откройте приложение для запуска</string>
 </resources>

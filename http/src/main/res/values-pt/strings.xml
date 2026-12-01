@@ -95,4 +95,22 @@
     <string name="lifeup_status_not_installed">O LifeUp não está instalado. Instale o LifeUp primeiro.</string>
 
     <string name="status_badge_unknown">Desconhecido (LifeUp parado)</string>
+
+    <string name="floating_window_open">Janela flutuante</string>
+    <string name="floating_window_close">Fechar janela flutuante</string>
+    <string name="floating_window_switch">Janela flutuante</string>
+    <string name="floating_window_info_title">Sobre a janela flutuante</string>
+    <string name="floating_window_info_desc">Sobre a janela flutuante</string>
+    <string name="floating_window_desc">Mostra o status do servidor e o tempo de atividade sobre outros aplicativos com um botão rápido de iniciar/parar.\n\nManter uma janela flutuante visível também pode ajudar a prevenir a limpeza agressiva em segundo plano em alguns dispositivos, embora os resultados variem de acordo com o sistema.</string>
+    <string name="floating_window_permission_required">É necessária permissão de sobreposição para mostrar a janela flutuante.</string>
+    <string name="floating_window_show_failed">Não foi possível mostrar a janela flutuante.</string>
+    <string name="floating_window_status_running">Em execução</string>
+    <string name="floating_window_status_starting">Iniciando…</string>
+    <string name="floating_window_status_stopped">Parado</string>
+    <string name="floating_window_status_error">Erro</string>
+    <string name="floating_window_action_start">Iniciar serviço</string>
+    <string name="floating_window_action_stop">Parar serviço</string>
+    <string name="floating_window_open_app">Abrir LifeUp Cloud</string>
+    <string name="floating_window_port_meta">Porta %1$d</string>
+    <string name="floating_window_error_background_restricted">Abra o aplicativo para iniciar</string>
 </resources>

@@ -95,4 +95,20 @@
     <string name="lifeup_status_not_installed">LifeUp non è installato. Installa prima LifeUp.</string>
 
     <string name="status_badge_unknown">Sconosciuto (LifeUp non attivo)</string>
-</resources>
+
+    <string name="floating_window_open">Finestra fluttuante</string>
+    <string name="floating_window_close">Chiudi finestra fluttuante</string>
+    <string name="floating_window_switch">Finestra fluttuante</string>
+    <string name="floating_window_info_title">Informazioni sulla finestra fluttuante</string>
+    <string name="floating_window_info_desc">Informazioni sulla finestra fluttuante</string>
+    <string name="floating_window_desc">Mostra lo stato del server e il tempo di attività sopra altre app con un pulsante avvio/arresto rapido.\n\nMantenere una finestra fluttuante visibile può anche aiutare a prevenire la pulizia aggressiva in background su alcuni dispositivi, anche se i risultati variano in base al sistema.</string>
+    <string name="floating_window_permission_required">È richiesta l\'autorizzazione di overlay per mostrare la finestra fluttuante.</string>    <string name="floating_window_show_failed">Impossibile mostrare la finestra fluttuante.</string>
+    <string name="floating_window_status_running">In esecuzione</string>
+    <string name="floating_window_status_starting">Avvio…</string>
+    <string name="floating_window_status_stopped">Fermato</string>
+    <string name="floating_window_status_error">Errore</string>
+    <string name="floating_window_action_start">Avvia servizio</string>
+    <string name="floating_window_action_stop">Ferma servizio</string>
+    <string name="floating_window_open_app">Apri LifeUp Cloud</string>
+    <string name="floating_window_port_meta">Porta %1$d</string>
+    <string name="floating_window_error_background_restricted">Apri l\'app per avviare</string></resources>

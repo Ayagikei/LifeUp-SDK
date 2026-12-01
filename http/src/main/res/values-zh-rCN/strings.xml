@@ -100,4 +100,22 @@
     <string name="lifeup_status_not_installed">未检测到《人升》，请先安装《人升》。</string>
 
     <string name="status_badge_unknown">未知（人升未运行）</string>
+
+    <string name="floating_window_open">悬浮窗</string>
+    <string name="floating_window_close">关闭悬浮窗</string>
+    <string name="floating_window_switch">悬浮窗</string>
+    <string name="floating_window_info_title">关于悬浮窗</string>
+    <string name="floating_window_info_desc">关于悬浮窗的说明</string>
+    <string name="floating_window_desc">在其他应用上方随时查看服务状态、运行时长，并快速启停服务。\n\n开启可见悬浮窗后，在部分系统上也有助于提高应用后台优先级、减少服务被清理（具体效果因机型和系统策略而异）。</string>
+    <string name="floating_window_permission_required">显示悬浮窗需要先授予悬浮窗权限</string>
+    <string name="floating_window_show_failed">无法打开悬浮窗</string>
+    <string name="floating_window_status_running">运行中</string>
+    <string name="floating_window_status_starting">启动中…</string>
+    <string name="floating_window_status_stopped">已停止</string>
+    <string name="floating_window_status_error">启动失败</string>
+    <string name="floating_window_action_start">启动服务</string>
+    <string name="floating_window_action_stop">停止服务</string>
+    <string name="floating_window_open_app">打开云人升</string>
+    <string name="floating_window_port_meta">端口 %1$d</string>
+    <string name="floating_window_error_background_restricted">请回应用启动</string>
 </resources>
