@@ -230,10 +230,24 @@ function taskListQuery(detail: boolean | undefined): Record<string, string | num
   return detail === true ? {} : { withSubTasks: "false" }
 }
 
+function withDisplayUrl(resource: ListResource, item: unknown, baseUrl?: string): unknown {
+  if (!baseUrl || !item || typeof item !== "object") return item
+  const row = item as Record<string, unknown>
+  const background = row.background as { url?: unknown } | null
+  const source = resource === "items" ? row.icon : resource === "tasks" ? background?.url : undefined
+  if (typeof source !== "string") return item
+  const url = source.startsWith("content://")
+    ? `${baseUrl}/files/${encodeURIComponent(source)}`
+    : /^https:\/\//i.test(source) ? source : undefined
+  if (!url) return item
+  return resource === "items" ? { ...row, iconUrl: url } : { ...row, backgroundUrl: url }
+}
+
 export function presentList(
   resource: ListResource,
   raw: unknown,
   args: Pick<ListArgs, "offset" | "limit" | "detail">,
+  baseUrl?: string,
 ) {
   const offset = Math.max(args.offset ?? 0, 0)
   const { limit, ...limitCap } = resolveListLimit(args.limit)
@@ -246,7 +260,7 @@ export function presentList(
   const all = Array.isArray(raw) ? raw : []
   const serverPaged = SERVER_PAGED.has(resource)
   const page = serverPaged ? all : all.slice(offset, offset + limit)
-  const items = detail ? page : page.map((item) => compact(resource, item))
+  const items = page.map((item) => detail ? withDisplayUrl(resource, item, baseUrl) : compact(resource, item))
   const total = serverPaged ? undefined : all.length
   const hasMore = serverPaged ? page.length >= limit : offset + limit < all.length
 

@@ -5,6 +5,28 @@ import { listRequest, presentList } from "../src/query.ts"
 import { listDataInputSchema, listTasksInputSchema } from "../src/tools.ts"
 import { z } from "zod"
 
+test("detail exposes display URLs without changing Cloud fields or compact rows", () => {
+  const base = "http://localhost:13276"
+  const icon = "content://net.sarasarasa.lifeup.provider/images/a%20b.png"
+  const remote = "https://example.org/img.png?v=1&n=2"
+  const effects = [{ type: 2, info: { min: 12 } }]
+  const item = { id: 1, icon, effects }
+  const download = `${base}/files/${encodeURIComponent(icon)}`
+  assert.deepEqual(presentList("items", [item], { detail: true }, base).items, [{ ...item, iconUrl: download }])
+  const task = { id: 2, background: { url: remote, alpha: 0.6 } }
+  assert.deepEqual(presentList("tasks", [task], { detail: true }, base).items, [{ ...task, backgroundUrl: remote }])
+  assert.deepEqual(presentList("items", [{ icon: remote }], { detail: true }, base).items,
+    [{ icon: remote, iconUrl: remote }])
+  const legacy = { icon: "http://example.org/insecure.png" }
+  assert.deepEqual(presentList("items", [legacy], { detail: true }, base).items, [legacy])
+  assert.deepEqual(presentList("tasks", [{ background: { url: icon } }], { detail: true }, base).items,
+    [{ background: { url: icon }, backgroundUrl: download }])
+  assert.deepEqual(presentList("items", [{ id: 1, effects: [] }, { id: 2 }], { detail: true }, base).items,
+    [{ id: 1, effects: [] }, { id: 2 }])
+  assert.deepEqual(presentList("items", [item], {}, base).items, [{ id: 1 }])
+  assert.deepEqual(presentList("tasks", [task], {}, base).items, [{ id: 2 }])
+})
+
 test("tasks path uses categoryId; history is server-paged", () => {
   assert.equal(listRequest({ resource: "tasks", categoryId: 3 }).path, "/tasks/3")
   const history = listRequest({ resource: "history", offset: 20, limit: 10, gid: 8 })

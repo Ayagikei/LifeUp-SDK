@@ -29,8 +29,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | disable_use      | Disable use         | true or false        | false     | No       | Defaults to false              |
 | action_text      | Use button text     | any text             | Use       | No       |                                |
 | title_color_string| Title color        | color string         | #66CCFF   | No       | # must be escaped as %23<br/>Empty value restores default |
-| effects          | Use effects         | JSON text            | `help` `item_structures` § Item Effects | No | Set item usage effects |
-| purchase_limit   | Restriction rules   | JSON text            | `help` `item_structures` § Purchase Limit | No | Pass `null` to clear all restrictions |
+| effects          | Use effects         | JSON text            | `help` `item_structures` § Item Effects | No | Omit to preserve; `[]` clears. A non-empty list replaces all effects. Invalid entries fail before editing (v1.109.6+). Do not write back a missing or null read. |
+| purchase_limit   | Restriction rules   | JSON text            | `help` `item_structures` § Purchase Limit | No | Pass `null` or `[]` to clear all restrictions. Malformed JSON or a list without any valid rule is rejected (v1.109.6+). |
 | limit_scope      | Restriction scope   | purchase / use / both | purchase | No | Only updates when this field is provided; cleared automatically when `purchase_limit` becomes empty |
 | category_id      | Category ID         | number >= 0          | 1         | No       | 0 for default category         |
 | order            | Display order       | integer              | 1         | No       | Position in category           |

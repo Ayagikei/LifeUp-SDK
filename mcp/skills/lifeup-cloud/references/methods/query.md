@@ -107,3 +107,5 @@ The `subTasks` field is a JSON array, each element contains the following fields
 - `autoUseItem`: Whether to automatically use item
 
 <br/>
+
+On authorized ContentProvider `query` calls (v1.109.6+), `key=item` may include `effects` and `key=task` may include `background` as JSON strings, not broadcast extras. Missing means unavailable. `schemeFrequency` is the value for edits, including `-3` for Ebbinghaus. See `help` `query` for image display and privacy.

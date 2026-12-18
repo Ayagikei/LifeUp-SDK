@@ -14,7 +14,9 @@ data class Skill(
     val level: Int,
     val untilNextLevelExp: Int,
     val currentLevelExp: Int,
-    val type: Int
+    val type: Int,
+    val groupId: Long? = null,
+    val status: Int? = null
 ) {
     class Builder {
         private var id: Long? = null
@@ -28,6 +30,8 @@ data class Skill(
         private var untilNextLevelExp: Int = 0
         private var currentLevelExp: Int = 0
         private var type: Int = 0
+        private var groupId: Long? = null
+        private var status: Int? = null
 
         fun setId(id: Long?) = apply { this.id = id }
         fun setName(name: String) = apply { this.name = name }
@@ -46,6 +50,8 @@ data class Skill(
             apply { this.currentLevelExp = currentLevelExp }
 
         fun setType(type: Int) = apply { this.type = type }
+        fun setGroupId(groupId: Long?) = apply { this.groupId = groupId }
+        fun setStatus(status: Int?) = apply { this.status = status }
 
         fun build(): Skill {
             return Skill(
@@ -55,7 +61,9 @@ data class Skill(
                 icon = icon,
                 order = order,
                 color = color,
-                exp, level, untilNextLevelExp, currentLevelExp, type
+                exp, level, untilNextLevelExp, currentLevelExp, type,
+                groupId = groupId,
+                status = status
             )
         }
     }

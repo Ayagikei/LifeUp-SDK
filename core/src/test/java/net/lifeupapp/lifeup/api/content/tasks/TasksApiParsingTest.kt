@@ -13,6 +13,34 @@ import java.lang.reflect.Proxy
 
 class TasksApiParsingTest {
 
+    private val backgroundJson = """{"url":"content://lifeup/bg","alpha":0.75,"enableOutline":false,"useLightRemarkTextColor":true}"""
+
+    @Test
+    fun background_isOnlyReadForCurrentTasks() {
+        val cursor = taskCursor(mapOf("background" to backgroundJson, "frequency" to 1, "schemeFrequency" to -3))
+        val task = cursor.toTask(includeEndTime = false, includeRepeatEndCondition = true)
+        assertEquals(TaskBackground("content://lifeup/bg", 0.75, false, true), task.background)
+        assertEquals(1, task.frequency)
+        assertEquals(-3, task.schemeFrequency)
+        val history = cursor.toTask(includeEndTime = true, includeRepeatEndCondition = false)
+        assertNull(history.background)
+        assertNull(history.schemeFrequency)
+        assertNull(taskCursor(emptyMap()).toTask(false, true).schemeFrequency)
+    }
+
+    @Test
+    fun background_missingOrMalformedDoesNotDropTask() {
+        assertNull(taskCursor(emptyMap()).toTask(false, true).background)
+        for (raw in listOf(null, "", "{", "null", "[]", "{}",
+            backgroundJson.replace("0.75", "\"0.75\""),
+            backgroundJson.replace("false", "\"false\""),
+            backgroundJson.replace("\"content://lifeup/bg\"", "1"))) {
+            val task = taskCursor(mapOf("background" to raw, "name" to "test")).toTask(false, true)
+            assertNull(raw, task.background)
+            assertEquals("test", task.name)
+        }
+    }
+
     @Test
     fun parseProviderSubTasks_shouldKeepRowsWhenProviderFieldsAreNullable() {
         val subTasks = parseSubTasksJson(

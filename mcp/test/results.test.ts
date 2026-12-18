@@ -13,6 +13,19 @@ test("void APIs treat a null bundle as success", () => {
   assert.deepEqual(presented.calls[1].data, {})
 })
 
+test("explicit provider errors override void and payload defaults in a batch", () => {
+  const rejected = { api_result: false, error_code: "invalid_parameter", error_message: "Invalid effects" }
+  const { calls } = presentCalls("contentprovider", [
+    { url: "lifeup://api/item?id=1", result: rejected },
+    { url: "lifeup://api/edit_task?id=2", result: { api_result: false, error_code: "invalid_parameter" } },
+    { url: "lifeup://api/item?id=3", result: { api_result: true } },
+  ])
+  assert.deepEqual(calls.map((call) => call.ok), [false, false, true])
+  assert.deepEqual(calls[0].data, rejected)
+  assert.equal(calls[0].error, "Invalid effects")
+  assert.equal(calls[1].error, "invalid_parameter")
+})
+
 test("payload APIs keep the full return, not just ids", () => {
   const presented = presentCalls("contentprovider", [
     { url: "lifeup://api/add_task?todo=x", result: { task_id: 9, task_gid: 9 } },

@@ -4,6 +4,11 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import net.lifeupapp.lifeup.api.content.ContentProviderApi
 import net.lifeupapp.lifeup.api.content.ContentProviderUrl
 import net.lifeupapp.lifeup.api.content.common.RewardItem
@@ -222,8 +227,27 @@ internal fun Cursor.toTask(includeEndTime: Boolean, includeRepeatEndCondition: B
         setImportance(importance)
         setDifficulty(difficulty)
         setIsFrozen(isFrozen)
+        if (!includeEndTime) {
+            setBackground(getStringOrNull("background")?.let(::parseBackground))
+            setSchemeFrequency(getIntOrNull("schemeFrequency"))
+        }
     }
 }
+
+private fun parseBackground(raw: String): TaskBackground? = runCatching {
+    val fields = Json.parseToJsonElement(raw).jsonObject
+    val url = fields.getValue("url").jsonPrimitive
+    val alpha = fields.getValue("alpha").jsonPrimitive
+    val outline = fields.getValue("enableOutline").jsonPrimitive
+    val lightText = fields.getValue("useLightRemarkTextColor").jsonPrimitive
+    require(url.isString && !alpha.isString && !outline.isString && !lightText.isString)
+    TaskBackground(
+        url = url.content,
+        alpha = requireNotNull(alpha.doubleOrNull?.takeIf { it.isFinite() }),
+        enableOutline = requireNotNull(outline.booleanOrNull),
+        useLightRemarkTextColor = requireNotNull(lightText.booleanOrNull)
+    )
+}.getOrNull()
 
 internal fun buildCountProgress(currentCount: Int?, targetCount: Int?): TaskCountProgress? {
     if (currentCount == null || targetCount == null) {
