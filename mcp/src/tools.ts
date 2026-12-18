@@ -21,8 +21,9 @@ async function mutate(
 
 async function queryList(session: Session, args: ListArgs) {
   const request = listRequest(args)
-  const raw = await session.requireClient().get(request.path, request.query)
-  return text(presentList(args.resource, raw, args))
+  const client = session.requireClient()
+  const raw = await client.get(request.path, request.query)
+  return text(presentList(args.resource, raw, args, client.baseUrl))
 }
 
 

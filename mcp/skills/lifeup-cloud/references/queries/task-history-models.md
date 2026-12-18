@@ -25,7 +25,8 @@ All fields below appear in the current HTTP object. Missing provider values are 
 | `startTime` | integer | Configured start time in milliseconds; SDK fallback `0`. |
 | `deadline` | integer | Due time in milliseconds; SDK fallback `0` if absent. |
 | `remindTime` | integer | Reminder time in milliseconds; SDK fallback `0` if absent. |
-| `frequency` | integer | Recurrence code; `0` once, `1` daily, `-1` unlimited. Other recurrence modes are described in [task actions](https://docs.lifeupapp.fun/en/#/guide/api). SDK fallback `0`. |
+| `frequency` | integer | Recurrence code kept for compatibility; `0` once, `1` daily, `-1` unlimited. Other modes in [task actions](https://docs.lifeupapp.fun/en/#/guide/api). Ebbinghaus tasks may still surface `1` here while `schemeFrequency` is `-3`. SDK fallback `0`. |
+| `schemeFrequency` | integer or omitted | **v1.109.6+**, **`/tasks` only** (not `/history`). Recurrence for URL Scheme writes, including `-3` (Ebbinghaus). Omitted when the provider does not export the column. Prefer this over `frequency` when mutating recurrence. |
 | `weekdays` | string | Weekday selection, e.g. `1,3,5` (Monday `1`, Sunday `7`); empty when not supplied, and a fixed empty placeholder in history. |
 | `importance` | integer or `null` | Importance level `1`–`4` (ascending); corresponds to the App task urgency degree (`taskUrgencyDegree`). Returned on `GET /tasks` and `GET /tasks/{categoryId}` when the task-list ContentProvider exposes the column; SDK parses a missing or NULL column as `null`. The history ContentProvider does not return this column, so `/history` uses `null` here without implying the App lacks stored urgency on the record. |
 | `difficulty` | integer or `null` | Difficulty level `1`–`4` (ascending); corresponds to the App task difficulty degree (`taskDifficultyDegree`). Same `/tasks` versus `/history` ContentProvider behavior as `importance`. |
@@ -44,6 +45,10 @@ All fields below appear in the current HTTP object. Missing provider values are 
 | `subTasks` | `SubTask[]` | Nested subtasks; empty array if unavailable. |
 | `countProgress` | `TaskCountProgress` or `null` | Count-progress snapshot when available; can appear in both views. |
 | `repeatEndCondition` | `TaskRepeatEndCondition` or `null` | Repetition end rule in `/tasks`; always `null` in `/history`. |
+| `background` | `TaskBackground` or omitted | **v1.109.6+**, **`/tasks` only**. Per-task custom background (not global/historical). Omitted when not exported; absence does not prove the App has no background (older provider or export limits). `/history` never includes this key. |
+
+> [!NOTE]
+> **v1.109.6+ optional fields:** on older serializers, `effects` may be JSON `null` (unavailable) versus `[]` (no effects). `background` and `schemeFrequency` are omitted entirely when not exported; a missing `background` key does not prove the task has no background in the App. `/history` is unchanged and does not gain `background` or `schemeFrequency`.
 
 > [!NOTE]
 > Adding `isFrozen` does not change existing list membership or default filtering; filter on this field in the client when available. The field requires an updated LifeUp provider and Cloud SDK—MCP alone cannot supply it. After Cloud is updated, MCP task/history records include `isFrozen` with `detail=true`; older MCP compact whitelists may omit it until MCP is updated.
@@ -77,6 +82,17 @@ Saved times can be edited. If an ended record has no saved end date, the app fal
 ```json
 {"itemId":7,"itemCount":1}
 ```
+
+### TaskBackground :id=model-task-background
+
+Used only on **`/tasks`** (current-task list), not `/history`.
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `url` | string | Image URI when exported (`content://` or remote `https://`). For display, local URIs use Cloud `/files/`; not a write parameter—use URL Scheme fields in [API actions](https://docs.lifeupapp.fun/en/#/guide/api). |
+| `alpha` | number | Opacity in `[0, 1]`. |
+| `enableOutline` | boolean | Text outline for readability. |
+| `useLightRemarkTextColor` | boolean | Light remark/note text on the card. |
 
 ### SubTask :id=subtask
 

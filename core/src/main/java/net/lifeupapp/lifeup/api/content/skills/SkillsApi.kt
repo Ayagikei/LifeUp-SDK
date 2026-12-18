@@ -1,6 +1,7 @@
 package net.lifeupapp.lifeup.api.content.skills
 
 import android.content.Context
+import android.database.Cursor
 import net.lifeupapp.lifeup.api.content.ContentProviderApi
 import net.lifeupapp.lifeup.api.content.ContentProviderUrl
 import net.lifeupapp.lifeup.api.content.forEachContent
@@ -14,33 +15,7 @@ class SkillsApi(private val context: Context) : ContentProviderApi {
         val skills = mutableListOf<Skill>()
         try {
             context.forEachContent(ContentProviderUrl.SKILLS) {
-                val id = it.getLongOrNull("_ID")
-                val name = it.getStringOrNull("name")
-                val desc = it.getStringOrNull("desc")
-                val icon = it.getStringOrNull("icon")
-                val order = it.getIntOrNull("order")
-                val color = it.getIntOrNull("color")
-                val exp = it.getIntOrNull("exp")
-                val level = it.getIntOrNull("level")
-                val untilNextLevelExp = it.getIntOrNull("until_next_level_exp")
-                val currentLevelExp = it.getIntOrNull("current_level_exp")
-                val type = it.getIntOrNull("type")
-
-                skills.add(
-                    Skill.builder {
-                        setId(id)
-                        setName(name ?: "ERROR: name is null")
-                        setDesc(desc ?: "")
-                        setIconUri(icon ?: "")
-                        setOrder(order ?: 0)
-                        setColorInt(color ?: 0)
-                        setExp(exp ?: 0)
-                        setLevel(level ?: 1)
-                        setUntilNextLevelExp(untilNextLevelExp ?: 0)
-                        setCurrentLevelExp(currentLevelExp ?: 0)
-                        setType(type ?: 0)
-                    }
-                )
+                skills.add(it.toSkill())
             }
         } catch (e: Exception) {
             return Result.failure(e)
@@ -71,4 +46,20 @@ class SkillsApi(private val context: Context) : ContentProviderApi {
         }
         return Result.success(groups)
     }
+}
+
+internal fun Cursor.toSkill(): Skill = Skill.builder {
+    setId(getLongOrNull("_ID"))
+    setName(getStringOrNull("name") ?: "ERROR: name is null")
+    setDesc(getStringOrNull("desc") ?: "")
+    setIconUri(getStringOrNull("icon") ?: "")
+    setOrder(getIntOrNull("order") ?: 0)
+    setColorInt(getIntOrNull("color") ?: 0)
+    setExp(getIntOrNull("exp") ?: 0)
+    setLevel(getIntOrNull("level") ?: 1)
+    setUntilNextLevelExp(getIntOrNull("until_next_level_exp") ?: 0)
+    setCurrentLevelExp(getIntOrNull("current_level_exp") ?: 0)
+    setType(getIntOrNull("type") ?: 0)
+    setGroupId(getLongOrNull("group_id"))
+    setStatus(getIntOrNull("status"))
 }

@@ -89,8 +89,9 @@ function presentOne(via: CallVia, row: CallUrlResult) {
 }
 
 function interpret(method: string, url: string, result: unknown) {
-  const kind = KIND[method] ?? inferKind(result)
   const rec = asRecord(result)
+  // Scheme-level rejection precedes the method's normal return contract, even for void calls.
+  const kind = rec?.api_result === false ? "flag" : KIND[method] ?? inferKind(result)
 
   if (kind === "void") {
     return { url, method, ok: true, data: rec ?? {} }

@@ -1,6 +1,12 @@
 package net.lifeupapp.lifeup.api.content.shop
 
 import android.content.Context
+import android.database.Cursor
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import net.lifeupapp.lifeup.api.content.ContentProviderApi
 import net.lifeupapp.lifeup.api.content.ContentProviderUrl
 import net.lifeupapp.lifeup.api.content.forEachContent
@@ -57,45 +63,7 @@ class ItemsApi(private val context: Context) : ContentProviderApi {
                 }
             }
             context.forEachContent(uri) {
-                val id = it.getLongOrNull("_ID")
-                val name = it.getStringOrNull("name")
-                val desc = it.getStringOrNull("desc")
-                val icon = it.getStringOrNull("icon")
-                val itemCategoryId = it.getLongOrNull("categoryId")
-                val stockNumber = it.getIntOrNull("stockNumber")
-                val ownNumber = it.getIntOrNull("ownNumber")
-                val price = it.getLongOrNull("price")
-                val order = it.getIntOrNull("order")
-                val disablePurchase = it.getIntOrNull("disablePurchase")
-                val maxPurchaseNumber = it.getIntOrNull("maxPurchaseNumber")
-                val titleColorString = it.getStringOrNull("titleColorString")
-                val actionText = it.getStringOrNull("actionText")
-                val unlist = it.getIntOrNull("unlist")
-                val disableUse = it.getIntOrNull("disableUse")
-                val purchaseLimit = it.getStringOrNull("purchaseLimit")
-                val limitScope = it.getStringOrNull("limitScope")
-
-                items.add(
-                    ShopItem.builder {
-                        setId(id)
-                        setName(name ?: "ERROR: name is null")
-                        setDesc(desc ?: "")
-                        setIconUri(icon ?: "")
-                        setCategoryId(itemCategoryId)
-                        setStockNumber(stockNumber ?: 0)
-                        setOwnNumber(ownNumber ?: 0)
-                        setPrice(price ?: 0)
-                        setOrder(order ?: 0)
-                        setDisablePurchase(disablePurchase == 1)
-                        setMaxPurchaseNumber(maxPurchaseNumber)
-                        setTitleColorString(titleColorString)
-                        setActionText(actionText)
-                        setUnlist(unlist == 1)
-                        setDisableUse(disableUse == 1)
-                        setPurchaseLimit(purchaseLimit)
-                        setLimitScope(limitScope)
-                    }
-                )
+                items.add(it.toShopItem())
             }
         } catch (e: Exception) {
             return Result.failure(e)
@@ -114,45 +82,7 @@ class ItemsApi(private val context: Context) : ContentProviderApi {
                 }
             }
             context.forEachContent(uri) {
-                val id = it.getLongOrNull("_ID")
-                val name = it.getStringOrNull("name")
-                val desc = it.getStringOrNull("desc")
-                val icon = it.getStringOrNull("icon")
-                val itemCategoryId = it.getLongOrNull("categoryId")
-                val stockNumber = it.getIntOrNull("stockNumber")
-                val ownNumber = it.getIntOrNull("ownNumber")
-                val price = it.getLongOrNull("price")
-                val order = it.getIntOrNull("order")
-                val disablePurchase = it.getIntOrNull("disablePurchase")
-                val maxPurchaseNumber = it.getIntOrNull("maxPurchaseNumber")
-                val titleColorString = it.getStringOrNull("titleColorString")
-                val actionText = it.getStringOrNull("actionText")
-                val unlist = it.getIntOrNull("unlist")
-                val disableUse = it.getIntOrNull("disableUse")
-                val purchaseLimit = it.getStringOrNull("purchaseLimit")
-                val limitScope = it.getStringOrNull("limitScope")
-
-                items.add(
-                    ShopItem.builder {
-                        setId(id)
-                        setName(name ?: "ERROR: name is null")
-                        setDesc(desc ?: "")
-                        setIconUri(icon ?: "")
-                        setCategoryId(itemCategoryId)
-                        setStockNumber(stockNumber ?: 0)
-                        setOwnNumber(ownNumber ?: 0)
-                        setPrice(price ?: 0)
-                        setOrder(order ?: 0)
-                        setDisablePurchase(disablePurchase == 1)
-                        setMaxPurchaseNumber(maxPurchaseNumber)
-                        setTitleColorString(titleColorString)
-                        setActionText(actionText)
-                        setUnlist(unlist == 1)
-                        setDisableUse(disableUse == 1)
-                        setPurchaseLimit(purchaseLimit)
-                        setLimitScope(limitScope)
-                    }
-                )
+                items.add(it.toShopItem())
             }
         } catch (e: Exception) {
             return Result.failure(e)
@@ -161,3 +91,33 @@ class ItemsApi(private val context: Context) : ContentProviderApi {
         return Result.success(items)
     }
 }
+
+internal fun Cursor.toShopItem(): ShopItem = ShopItem.builder {
+    setId(getLongOrNull("_ID"))
+    setName(getStringOrNull("name") ?: "ERROR: name is null")
+    setDesc(getStringOrNull("desc") ?: "")
+    setIconUri(getStringOrNull("icon") ?: "")
+    setCategoryId(getLongOrNull("categoryId"))
+    setStockNumber(getIntOrNull("stockNumber") ?: 0)
+    setOwnNumber(getIntOrNull("ownNumber") ?: 0)
+    setPrice(getLongOrNull("price") ?: 0)
+    setOrder(getIntOrNull("order") ?: 0)
+    setDisablePurchase(getIntOrNull("disablePurchase") == 1)
+    setMaxPurchaseNumber(getIntOrNull("maxPurchaseNumber"))
+    setTitleColorString(getStringOrNull("titleColorString"))
+    setActionText(getStringOrNull("actionText"))
+    setUnlist(getIntOrNull("unlist") == 1)
+    setDisableUse(getIntOrNull("disableUse") == 1)
+    setPurchaseLimit(getStringOrNull("purchaseLimit"))
+    setLimitScope(getStringOrNull("limitScope"))
+    setEffects(getStringOrNull("effects")?.let(::parseEffects))
+}
+
+private fun parseEffects(raw: String): List<ShopItemEffect>? = runCatching {
+    Json.parseToJsonElement(raw).jsonArray.map { element ->
+        val effect = element.jsonObject
+        val type = effect.getValue("type").jsonPrimitive
+        require(!type.isString)
+        ShopItemEffect(requireNotNull(type.intOrNull), effect.getValue("info").jsonObject)
+    }
+}.getOrNull()
