@@ -1,6 +1,10 @@
 package net.lifeupapp.lifeup.api.content.shop
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+@Serializable
+data class ShopItemEffect(val type: Int, val info: JsonObject)
 
 @Serializable
 data class ShopItem(
@@ -20,7 +24,8 @@ data class ShopItem(
     val unlist: Boolean = false,
     val disableUse: Boolean = false,
     val purchaseLimit: String? = null,
-    val limitScope: String? = null
+    val limitScope: String? = null,
+    val effects: List<ShopItemEffect>? = null
 ) {
     class Builder {
         private var id: Long? = null
@@ -40,6 +45,7 @@ data class ShopItem(
         private var disableUse: Boolean = false
         private var purchaseLimit: String? = null
         private var limitScope: String? = null
+        private var effects: List<ShopItemEffect>? = null
         fun setId(id: Long?) = apply { this.id = id }
         fun setName(name: String) = apply { this.name = name }
         fun setDesc(notes: String) = apply { this.desc = notes }
@@ -60,6 +66,7 @@ data class ShopItem(
         fun setDisableUse(disableUse: Boolean) = apply { this.disableUse = disableUse }
         fun setPurchaseLimit(purchaseLimit: String?) = apply { this.purchaseLimit = purchaseLimit }
         fun setLimitScope(limitScope: String?) = apply { this.limitScope = limitScope }
+        fun setEffects(effects: List<ShopItemEffect>?) = apply { this.effects = effects }
 
         fun build(): ShopItem {
             return ShopItem(
@@ -79,7 +86,8 @@ data class ShopItem(
                 unlist = unlist,
                 disableUse = disableUse,
                 purchaseLimit = purchaseLimit,
-                limitScope = limitScope
+                limitScope = limitScope,
+                effects = effects
             )
         }
     }

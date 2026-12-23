@@ -13,6 +13,8 @@ Document anchor `http-query-reference` is this file (`query-index`), not `query/
 
 Use this reference for LifeUp Cloud request parameters and complete HTTP response models. For installation, authorization and connection steps, start with [LifeUp Cloud](https://docs.lifeupapp.fun/en/#/guide/api_cloud). Newer journal endpoints require LifeUp **1.106.0+** and LifeUp Cloud **3.0.0+**; use `/info` to identify installed versions. This reference describes current source contracts, not proof of a particular release's availability.
 
+`effects`, `background`, `schemeFrequency`: **LifeUp 1.109.6+ / Cloud 3.0.8+**. `iconUrl`, `backgroundUrl`: **@lifeup/mcp 0.1.8+** (`detail=true`).
+
 | topic | section | nested anchors |
 | --- | --- | --- |
 | `query/interface-index` | Interface index | - |
@@ -23,7 +25,7 @@ Use this reference for LifeUp Cloud request parameters and complete HTTP respons
 | `query/pagination` | Pagination and filtering | - |
 | `query/mcp-differences` | MCP differences | - |
 | `query/api-common-sources` | Sources and version scope | - |
-| `query/task-history-models` | Task and history data models | `task-fields`, `task-times`, `reward-item`, `subtask`, `count-progress`, `repeat-end-condition`, `reward-amounts`, `api-task-model-sources` |
+| `query/task-history-models` | Task and history data models | `task-fields`, `task-times`, `reward-item`, `model-task-background`, `subtask`, `count-progress`, `repeat-end-condition`, `reward-amounts`, `api-task-model-sources` |
 | `query/task-queries` | Task and history queries | `get-tasks`, `get-smart-list-tasks`, `get-history`, `daily-report`, `api-task-queries-sources` |
 | `query/reward-journals` | EXP and coin journal queries | `journal-parameters`, `get-exp-records`, `get-coin-records`, `journal-totals`, `api-ledgers-sources` |
 | `query/get-items` | Items and categories | `model-shop-item`, `get-items-categories`, `model-shop-category`, `get-tasks-categories`, `model-task-category` |

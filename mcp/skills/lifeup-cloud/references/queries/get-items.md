@@ -21,7 +21,8 @@ Help topic: `query/get-items`
 | `id` | integer or null | Item ID. |
 | `name` | string | Item name. |
 | `desc` | string | Description. |
-| `icon` | string | Readable image URI, or empty string. Download through `/files/{url}`. |
+| `icon` | string | Readable image URI when exported (`content://` or remote), or empty. Resolve local URIs for display via `/files/{encodeURIComponent(uri)}`; do not paste read values or MCP `iconUrl` into item writes. |
+| `effects` | array or `null` | **v1.109.6+**. Usage effects `[{type,info}]`. `null` or missing key: **unavailable** (old provider or effects could not be exported); `[]`: explicitly no effects. |
 | `categoryId` | integer | Shop category ID. |
 | `stockNumber` | integer | Available stock; negative stock is treated as unlimited when calculating `maxPurchaseNumber`. |
 | `ownNumber` | integer | Owned inventory quantity. |

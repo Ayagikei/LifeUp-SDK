@@ -6,7 +6,7 @@ Help topic: `query/get-skills`
 
 ## Skills and skill groups :id=get-skills
 
-`GET /skills` returns `Skill[]`, with no parameters or pagination. Hidden/deleted skills are excluded and stored order is used. `group_id` and `status` from the underlying ContentProvider are **not** fields of the HTTP model.
+`GET /skills` returns `Skill[]`, with no parameters or pagination. Hidden/deleted skills are excluded and stored order is used. **v1.109.6+** also exposes `groupId` and `status` from the provider; older providers omit those columns and HTTP returns `null` (unknown, not `0`).
 
 ```json
 {"code":200,"message":"success","data":[{"id":1,"name":"Strength","desc":"","icon":"","order":0,"color":-65536,"exp":150,"level":2,"untilNextLevelExp":50,"currentLevelExp":50,"type":1}]}
@@ -27,6 +27,8 @@ Help topic: `query/get-skills`
 | `untilNextLevelExp` | integer | EXP remaining before the next level. |
 | `currentLevelExp` | integer | EXP earned since the current level began. |
 | `type` | integer | 0 user; 1 strength; 2 learning; 3 charm; 4 endurance; 5 vitality; 6 creativity. |
+| `groupId` | integer or `null` | Skill group ID (`group_id`); `null` when the provider column is missing. |
+| `status` | integer or `null` | `0` normal, `1` hidden (`query` / `query_skill` semantics on the provider); `null` when unavailable on `/skills`. |
 
 ### GET /skill_groups :id=get-skill-groups
 

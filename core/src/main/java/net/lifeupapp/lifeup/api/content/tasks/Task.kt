@@ -1,7 +1,17 @@
 package net.lifeupapp.lifeup.api.content.tasks
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import net.lifeupapp.lifeup.api.content.common.RewardItem
+
+@Serializable
+data class TaskBackground(
+    val url: String,
+    val alpha: Double,
+    val enableOutline: Boolean,
+    val useLightRemarkTextColor: Boolean
+)
 
 @Serializable
 data class Task(
@@ -32,7 +42,14 @@ data class Task(
     val weekdays: String = "",
     val importance: Int? = null,
     val difficulty: Int? = null,
-    val isFrozen: Boolean? = null
+    val isFrozen: Boolean? = null,
+    // History shares this model and must not gain current-task keys.
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val background: TaskBackground? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val schemeFrequency: Int? = null
 ) {
     class Builder {
         private var id: Long? = null
@@ -63,6 +80,8 @@ data class Task(
         private var importance: Int? = null
         private var difficulty: Int? = null
         private var isFrozen: Boolean? = null
+        private var background: TaskBackground? = null
+        private var schemeFrequency: Int? = null
 
         fun setId(id: Long?) = apply { this.id = id }
 
@@ -79,6 +98,7 @@ data class Task(
         fun setRemindTime(remindTime: Long?) = apply { this.remindTime = remindTime }
 
         fun setFrequency(frequency: Int) = apply { this.frequency = frequency }
+        fun setSchemeFrequency(value: Int?) = apply { schemeFrequency = value }
 
         fun setWeekdays(weekdays: String) = apply { this.weekdays = weekdays }
 
@@ -121,6 +141,7 @@ data class Task(
         fun setDifficulty(difficulty: Int?) = apply { this.difficulty = difficulty }
 
         fun setIsFrozen(isFrozen: Boolean?) = apply { this.isFrozen = isFrozen }
+        fun setBackground(background: TaskBackground?) = apply { this.background = background }
         fun build(): Task {
             return Task(
                 id = id,
@@ -150,7 +171,9 @@ data class Task(
                 weekdays = weekdays,
                 importance = importance,
                 difficulty = difficulty,
-                isFrozen = isFrozen
+                isFrozen = isFrozen,
+                background = background,
+                schemeFrequency = schemeFrequency
             )
         }
     }
