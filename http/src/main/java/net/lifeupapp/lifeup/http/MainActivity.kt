@@ -54,6 +54,7 @@ import net.lifeupapp.lifeup.api.content.info.InfoApi
 import net.lifeupapp.lifeup.http.databinding.ActivityMainBinding
 import net.lifeupapp.lifeup.http.databinding.ItemConfigBinding
 import net.lifeupapp.lifeup.http.qrcode.BarcodeScanningActivity
+import net.lifeupapp.lifeup.http.qrcode.handleDesktopPairing
 import net.lifeupapp.lifeup.http.service.ConnectStatusManager
 import net.lifeupapp.lifeup.http.service.BroadcastGate
 import net.lifeupapp.lifeup.http.service.KtorService
@@ -83,10 +84,10 @@ class MainActivity : AppCompatActivity() {
     private val resultLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
-                val myData: Intent? = result.data
-                myData?.getStringExtra(BarcodeScanningActivity.SCAN_RESULT)?.let {
-                    Log.i("MainActivity", "scan result: $it")
-                    LifeUpApi.startApiActivity(this, it)
+                result.data?.getStringExtra(BarcodeScanningActivity.SCAN_RESULT)?.let { code ->
+                    if (!handleDesktopPairing(this, code)) {
+                        LifeUpApi.startApiActivity(this, code)
+                    }
                 }
             }
         }

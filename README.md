@@ -49,6 +49,12 @@ Requires **LifeUp 1.106.0+** and **LifeUp Cloud 3.0.0+** for the full feature se
 
 **Example (AI):** *"Clear the sample tasks and shop items, then build a complete indie-game-developer theme: task lists, attributes, shop, and achievements."*
 
+### Pair with LifeUp Desktop
+
+With LifeUp Cloud 4.0.0 and LifeUp Desktop 2.0.0, you can fill in the phone address and port by scanning a QR code. Start Cloud on the phone and open **Settings → Pair by QR code** on the computer. On the same trusted local network, scan the code in Cloud, verify the computer address, and tap **Allow once**.
+
+Approval shares the phone address and service port for this connection. The QR code expires after two minutes. If you use an access token, enter it on the computer before connecting. Manual entry and automatic discovery remain available.
+
 ### MCP & Skills
 
 Install **`@lifeup/mcp`** once — tools and docs ship together. No separate skill package.

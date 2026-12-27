@@ -1,0 +1,10 @@
+<resources>
+    <string name="pair_title">允许发送连接信息吗？</string>
+    <string name="pair_question">电脑 %1$s 将收到这台手机的局域网地址和服务端口。请确认二维码来自你自己的电脑。不会发送访问令牌，也不会修改访问权限。</string>
+    <string name="pair_allow">允许这一次</string>
+    <string name="pair_deny">拒绝</string>
+    <string name="pair_start_service">请先启动云人升服务，再扫描桌面端的二维码。</string>
+    <string name="pair_invalid">配对码无效，请在电脑上重新生成。</string>
+    <string name="pair_failed">未能连接电脑，请确认双方在同一局域网并扫描新二维码。</string>
+    <string name="pair_sent">已发送连接信息，请在电脑上完成连接。</string>
+</resources>

@@ -57,7 +57,6 @@ class BarcodeScanningActivity : AppCompatActivity() {
         // Handle the returned Uri
         // scan from gallery
         uri?.let {
-            Log.i(TAG, "scan from gallery: $it")
             // analyze the image
             val options = BarcodeScannerOptions.Builder()
                 .setBarcodeFormats(
