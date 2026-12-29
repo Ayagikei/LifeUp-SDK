@@ -14,6 +14,12 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 If the item has `purchase_limit` configured and `limit_scope` includes `purchase`, this API will also enforce those restrictions.
 
+`/info` → `capabilities` → `item.purchase_preview`
+
+`/items` → `maxPurchaseNumber`, `purchaseLimitType`. The estimate accounts for balance, credit, stock and purchase limits. A limit type appears only if it further reduces the maximum. Check the actual purchase result.
+
+When the ownership cap determines the maximum, the preview returns `purchaseLimitType=30`. A purchase exceeding that cap returns `result=6`.
+
 | Parameter         | Meaning          | Values                | Example       | Required | Notes                      |
 | ----------------- | ---------------- | --------------------- | ------------- | -------- | -------------------------- |
 | id                | Item ID          | number greater than 0 | 1             | No*      | One of id or name required |

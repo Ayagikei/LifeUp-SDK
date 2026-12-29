@@ -8,6 +8,8 @@ Help topic: `query/get-items`
 
 `GET /items` returns `ShopItem[]`. Optional repeated query parameter `id` selects item IDs: `/items?id=1&id=2`. Non-integer values are discarded. Missing IDs are skipped; valid IDs retain request order, including duplicates. If every supplied ID is invalid, the SDK sends no ID filter and the result is the normal item list. There is no pagination.
 
+`item.inventory` — `GET /items?inventory=true`, `GET /items/{listId}?inventory=true`. `ownNumber > 0`. Only owned items, including unlisted ones. Also applies to `id` selections.
+
 `GET /items/{listId}` returns `ShopItem[]` in a **category**, not a single item. `listId` is a signed 64-bit category ID; `-1` means all. An invalid path value falls back to all. The normal list excludes unlisted/deleted items (`isDel=0`) and follows the configured shop/category sorting. ID selection can retrieve an item independently of that normal list filter.
 
 ```json
@@ -29,7 +31,8 @@ Help topic: `query/get-items`
 | `price` | integer | Coin price. |
 | `order` | integer | Stored order within its category. |
 | `disablePurchase` | boolean | Purchase disabled flag. |
-| `maxPurchaseNumber` | integer or null | Calculated from available coins plus credit and finite stock; disabled purchases yield 0, free unlimited stock can yield 2147483647. This calculation does not evaluate all purchase-limit rules. |
+| `maxPurchaseNumber` | integer or null | `item.purchase_preview` — Estimate based on balance, credit, stock, purchase restrictions and limits. Rechecked at purchase. |
+| `purchaseLimitType` | integer / `null` | Type of limit that further reduced the estimate. `purchaseLimitType=30` — Remaining inventory capacity caps the quantity. A full inventory allows zero purchases of this item. |
 | `titleColorString` | string or null | Custom title color. |
 | `actionText` | string or null | Custom use-button text. |
 | `unlist` | boolean | Unlisted/deleted flag; normally false for list results. |

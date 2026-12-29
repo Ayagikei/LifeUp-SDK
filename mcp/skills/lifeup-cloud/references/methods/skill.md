@@ -12,11 +12,18 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 - Edit skill experience: [lifeup://api/skill?id=1&exp=100](lifeup://api/skill?id=1&exp=100)
 - Delete skill: [lifeup://api/skill?id=1&delete=true](lifeup://api/skill?id=1&delete=true)
 
+`/info` → `capabilities` → `skill.clear_desc` → `lifeup://api/skill?id=1&clear_desc=true`
+
+`/info` → `capabilities` → `skill.include_hidden` → `/skills?include_hidden=true`
+
+Include hidden attributes, excluding deleted ones. Change status from 1 to 0 to show one again. `lifeup://api/skill?id=1&status=0`
+
 | Parameter    | Meaning           | Values               | Example    | Required | Notes                           |
 | ----------- | ----------------- | -------------------- | ---------- | -------- | ------------------------------- |
 | id          | Skill ID          | number greater than 0 | 1         | No       | Required when editing           |
 | content     | Skill name        | any text             | Programming| No*      | Required for new skills         |
 | desc        | Description       | any text             | Coding ability | No    |                                |
+| clear_desc | Clear description | true / false | true | No | Omitted or blank text keeps the description. Do not send nonempty text when clearing it. (`desc`) |
 | icon        | Icon              | any text             | 💻         | No       | Can use emoji                   |
 | color       | Color             | color string         | #FF6B6B    | No       | # must be escaped as %23        |
 | type        | Type              | integer              | 0          | No       |                                |

@@ -21,7 +21,13 @@ Query returns large lists from LifeUp's ContentProvider. Actions are URL-scheme 
 1. `list_task_categories` / `list_item_categories` / `list_data resource=achievement_categories` — pick an id.
 2. `list_data` with that `categoryId`. Default **compact** rows, `limit=20`.
 3. `detail=true` only for the few rows you will mutate.
-4. Page with `offset` + `hasMore`.
+4. Page with `offset` and `hasMore`. For a changing history list, prefer the cursor below.
+
+### Search earlier records
+
+With `history.search`, call `list_history` with `{"q":"read","timeRangeStart":0,"includeRewards":true,"limit":20}` to search the phone, including reward names. History accepts either boundary or both, inclusive. Pass the last row’s `endTime` as `beforeTime` and `id` as `beforeId` together on the next page. Keep the same filters. Cursor requests reset `offset` to 0. Without the capability use `gid` or page through the older list. A partly loaded list cannot prove there are no matches.
+
+For `pomodoro_records` and `statistics`, use the same start and end in milliseconds. Both default to (start, end] for focus. Use `includeStart=true` with `pomodoro.include_start` for [start, end]. Both boundaries are required in this mode and the start must be earlier. Finish a calendar day at the last millisecond before the next local midnight. Read `tomatoesExact` for fractional rewards.
 
 Do not dump `/tasks` with `detail=true`.
 
@@ -35,39 +41,35 @@ Use `iconUrl` or `backgroundUrl` for display, not for writing the source field. 
 |---|---|---|---|
 | `tasks` | `GET /tasks`, `/tasks/{categoryId}`, or `/smart_lists/{type}/tasks` | `categoryId` or `smartListType` (`daily`/`weekly`/`monthly`; not both) | client slice |
 | `task_categories` | `GET /tasks_categories` | | client |
-| `history` | `GET /history` | `gid` | **server** `offset`/`limit` |
-| `items` | `GET /items`, `/items/{categoryId}`, `?id=` | `categoryId` or `ids` | client |
+| `history` | `GET /history` | `gid`, `q`, `includeRewards`, `timeRangeStart`, `timeRangeEnd` | **server** `beforeTime` + `beforeId` or `offset`/`limit` |
+| `items` | `GET /items`, `/items/{categoryId}`, `?id=` | `categoryId` or `ids`, `inventory` | client |
 | `item_categories` | `GET /items_categories` | | client |
-| `skills` | `GET /skills` | | client |
+| `skills` | `GET /skills` | `includeHidden` | client |
 | `achievements` | `GET /achievements` or `/{categoryId}` | `categoryId` | client |
 | `achievement_categories` | `GET /achievement_categories` | | client |
 | `feelings` | `GET /feelings` | | **server** |
 | `synthesis` | `GET /synthesis` or `/{categoryId}` | `categoryId` | client |
 | `synthesis_categories` | `GET /synthesis_categories` | `categoryId` | client |
-| `pomodoro_records` | `GET /pomodoro_records` | `timeRangeStart`/`End` | **server** |
+| `pomodoro_records` | `GET /pomodoro_records` | `timeRangeStart`, `timeRangeEnd`, `includeStart` | **server** |
 | `skill_groups` | `GET /skill_groups` | `includeHidden` | client |
 | `achievement_conditions` | `GET /achievement_conditions/{id}` | `categoryId` = achievement id | client |
 | `coin_records` | `GET /coin_records` | `timeRangeStart`/`End` | **server** |
 | `inventory_records` | `GET /inventory_records` | `timeRangeStart`/`End` | **server** |
 | `exp_records` | `GET /exp_records` | `timeRangeStart`/`End` | **server** |
 | `step_records` | `GET /step_records` | `timeRangeStart`/`End` | **server** |
-| `level_defines` | `GET /level_defines` | | singleton `{ custom, levels }` |
-| `statistics` | `GET /statistics` | `timeRangeStart`/`End` | singleton aggregates |
+| `level_defines` | `GET /level_defines` | `source` (`builtin` or `custom`) | singleton `{ custom, activeCustom?, levels }` |
+| `statistics` | `GET /statistics` | `timeRangeStart`, `timeRangeEnd`, `includeStart` | singleton aggregates |
 | `coin` | `GET /coin` | | singleton `{ value }` |
 | `info` | `GET /info` | | singleton |
 
 Shortcuts: `list_tasks`, `list_history`, `list_items`, `list_skills`, `get_coin`, `get_info` — same compact envelope.
-### `achievements` status
 
-`achievements` 行的 `status` 是**三态**，除了表示是否完成，还区分解锁后是否已领取奖励：
+### Safe edits
 
-| status | 含义 |
-|---|---|
-| 0 | 未完成 |
-| 1 | 已完成，**未领取奖励** |
-| 2 | 已完成，已领取奖励 |
-
-多端同步 / 自动化补领奖励时，用 `status == 1` 判断哪些成就可以领取（`detail=true` 时同一条记录还带 `exp` / `coin` / `items` 奖励内容）。
+- A locked `secretMasked` achievement exposes placeholders. Older connections may not mask these fields. Never include them in public exports.
+- For feelings, use `relateId` and `usageCount` with the current `type`. Content `revision` and attachment `imageRevision` are independent. See `help feeling` before sending changes.
+- `list_items` with `inventory=true` includes unlisted owned stock. `list_skills` with `includeHidden=true` returns visible and hidden rows. Filter `status=1` to restore a hidden skill.
+- `level_defines` with `source=custom` reads saved rules without switching. Compare `custom` to `activeCustom`.
 
 ## List field values
 
@@ -90,13 +92,13 @@ From LifeUp ContentProvider (not wiki). Compact rows keep these.
 | `feelings` | `isFav` | bool (`true` when CP `1`) |
 | `feelings` | `type` | `0` task · `1` achievement · `2` raw · `3` item use |
 | `skills` | `type` | `0` user · `1` strength · `2` learning · `3` charm · `4` endurance · `5` vitality · `6` creative |
-| `skills` | `status` | on `query`/`query_skill` only: `0` normal · `1` hidden. **Not** on `GET /skills`. |
+| `skills` | `status` | `0` visible, `1` hidden. Available from `GET /skills` with `skill.include_hidden`. Old phones may omit it. |
 | `items` | `disablePurchase` | bool |
 | `pomodoro_records` | `reward` | `0` abandoned · `0.5*n` half · `n` full. No status/mode on the list. |
 | `coin_records` / `inventory_records` | `resCode` | ShopServiceImpl: `0` buy · `1` use · `2` finish task · `3` undo finish · `4` clear · `5` give up · `6` overdue · `7` unlock achievement · `8` revoke give up · `9` revoke overdue · `10` return · `11` finish subtask · `12` undo subtask · `13` unlock user achievement · `14` undo user achievement · `15` deposit · `16` withdraw · `17` sell tomatoes · `20` reward item · `21` undo reward item · `23` synthesis · `24` loot box · `25` ATM interest · `26` tomato exchange · `27` credit interest · `28` API · `29` effect stock |
 | `exp_records` | `resCode` | AttributeServiceImpl (not shop 28): `0` unknown · `1` finish · `2` achievement · `3` like exchange · `4` day streak · `5` steps · `6` set finished · `7` revoke give up · `8` revoke overdue · `9` eat tomato · `10` used item · `11` unlock user achievement · `12` finish subtask · `200` API · `101` undo finish · `102` give up · `103` overdue · `104` used item debit · `105` lock user achievement · `106` undo subtask |
 
-Hidden shop/synthesis/skill-group categories: pass `includeHidden=true`. Hidden task lists are `task_categories.status=1`. GET `/info` includes LifeUp `appVersion`/`appVersionName`/`apiVersion` and Cloud `cloudVersion`/`cloudVersionName`.
+Hidden shop/synthesis/skill-group categories: pass `includeHidden=true`. Hidden task lists are `task_categories.status=1`. GET `/info` includes LifeUp `appVersion`/`appVersionName`/`apiVersion` and Cloud `cloudVersion`/`cloudVersionName` and optional `capabilities`. Use `help method/query` for the separate URL Scheme query method.
 
 ## Envelope
 
@@ -122,4 +124,4 @@ Compact task lists (`detail` not true) send `withSubTasks=false` on `/tasks`, `/
 
 MCP sends `X-LifeUp-Concurrency: limited` on these GETs. HTTP 503 with body code 10003 means the read was not started. Back off and retry later; do not hammer.
 
-History query name is `gid` (not wiki `filterGid`). Files: `GET /files/{url}` — not a list tool.
+Use `gid` for a history group. Files: `GET /files/{url}` — not a list tool.

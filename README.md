@@ -35,7 +35,7 @@ This repo contains:
 | `mcp/` | **`@lifeup/mcp`** — MCP server + bundled **`lifeup-cloud`** skills |
 | `desktop/` | Pointer to [LifeUp Desktop](https://github.com/Ayagikei/LifeUp-Desktop) |
 
-Requires **LifeUp 1.106.0+** and **LifeUp Cloud 3.0.0+** for the full feature set (journals, statistics, level curve, events).
+The bundled MCP client targets **LifeUp 1.106.0+** and **LifeUp Cloud 3.0.1+**. Check `GET /info` after connecting or upgrading. Its `data.capabilities` array lists the features available through that connection. Treat absent features as unavailable. A version number alone cannot tell you which updates are installed on both sides.
 
 ### Use cases
 
@@ -89,7 +89,13 @@ Details: [`mcp/README.md`](mcp/README.md) · [Wiki: MCP & Skills (EN)](https://d
 
 **Read lists** over HTTP: tasks, history, shop, skills, achievements, feelings, pomodoro records, coin/exp/inventory journals, statistics, step history, and more. Grant **Read LifeUp Data** in LifeUp Cloud first.
 
-**Write / mutate** via `/api/contentprovider` (recommended) or `/api` (UI launch when needed).
+Use `POST /api/contentprovider` for actions with a receipt. Send one encoded LifeUp URL under `url`, or use `urls` for a list. Use `/api` when an Android UI needs to open. Older clients can continue using their existing request format.
+
+- With `cloud.batch_results`, opt in to `detailed: true` for indexed replies. Check each returned command’s result and read back unknown outcomes before acting. Never replay the whole batch.
+- Use `edit_task.clear_repeat_end` to remove a schedule limit and `achievement.claim_only` to claim without unlocking. Older phones may ignore these flags and still process the rest of a command.
+- With `pomodoro.client_record_id`, preserve the original session ID, timestamps, task and reward choice across a retry. Use `pomodoro.link_only` to change a link separately.
+- Check `backup.options` before relying on account exclusion. Backups include sensitive account information by default. The phone grants access to the verified caller.
+- Use `.lfbak` for transfers. Check `backup.import_legacy` before offering old `.db` or `.zip` files. Keep Cloud in the foreground and complete the restore prompt on the phone. HTTP 422 means LifeUp could not open the file.
 
 **Events:** enable *Experimental → Broadcast events* in LifeUp. Cloud exposes `GET /events` and `WS /events` for task completion, rewards, and other app broadcasts.
 
@@ -102,7 +108,8 @@ Details: [`mcp/README.md`](mcp/README.md) · [Wiki: MCP & Skills (EN)](https://d
 | Topic | Link |
 | --- | --- |
 | LifeUp URL APIs | [docs.lifeupapp.fun — api](https://docs.lifeupapp.fun/en/#/guide/api) |
-| LifeUp Cloud HTTP | [docs.lifeupapp.fun — api_cloud](https://docs.lifeupapp.fun/en/#/guide/api_cloud) |
+| LifeUp Cloud setup | [Setup and permissions](https://docs.lifeupapp.fun/en/#/guide/api_cloud) |
+| LifeUp Cloud HTTP | [Parameters, response models and examples](https://docs.lifeupapp.fun/en/#/guide/api-reference) |
 | MCP & Skills | [docs.lifeupapp.fun — api_mcp](https://docs.lifeupapp.fun/en/#/guide/api_mcp) |
 | SDK entry (`LifeUpApiDef`) | [core/.../LifeUpApiDef.kt](core/src/main/java/net/lifeupapp/lifeup/api/LifeUpApiDef.kt) |
 | HTTP routes (source of truth) | [http/.../KtorService.kt](http/src/main/java/net/lifeupapp/lifeup/http/service/KtorService.kt) |

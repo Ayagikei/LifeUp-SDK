@@ -16,12 +16,12 @@ curl "$BASE/files/content%3A%2F%2Fexample.provider%2Fimages%2F1" -o image.bin
 
 ### POST /files/upload :id=files-upload
 
-Send `multipart/form-data`. Every file part is accepted regardless of field name; nonfile form parts are ignored. Each original filename is used for a cache file; without one Cloud chooses `uploaded_image_<time>.jpg`. Returns an array of readable content URI strings. Uploading supplies a file URI for later API calls; it does not attach it to an item or task automatically. No files returns an error envelope with `No files received`.
+`multipart/form-data` → `string[]`. Each file streams to a unique cache name, even for duplicate filenames. Nonfile fields are ignored. Attach the returned URIs separately. `upload-*.jpg` / `upload-*.png`. `0` → `No files received`.
 
 ```bash
 curl -X POST "$BASE/files/upload" -F 'file=@image.png'
 ```
 
 ```json
-{"code":200,"message":"success","data":["content://example.fileprovider/cache/image.png"]}
+{"code":200,"message":"success","data":["content://net.lifeupapp.lifeup.http.fileprovider/temp_files/upload-123.png"]}
 ```

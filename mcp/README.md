@@ -81,6 +81,12 @@ These notes describe the MCP client contract in this repository. Cloud support f
 - **Concurrency:** Every Cloud HTTP request sends `X-LifeUp-Concurrency: limited`. Clouds that understand it leave light reads unqueued, queue heavy reads (max 4) and commands (max 2), and stop waiting after 20s. A queue timeout is HTTP **503** with body `code` **10003**: the request was **not** started. Back off and retry later; do not hammer. MCP does not retry. Older Clouds ignore the header. Provider work still runs on **`Dispatchers.IO`**, and URLs inside one `call_api_batch` still run **sequentially**. A client timeout or disconnect does not prove a write was cancelled. Any other **503** is not this busy signal.
 - **List limits:** List tools use `limit` 1–100, default 20. A request outside that range is clamped, and the envelope then adds `limitCapped: true` and `requestedLimit`. Compact task lists send `withSubTasks=false` (`/tasks`, `/tasks/{id}`, `/smart_lists/{type}/tasks`) so Cloud can skip subtask lookups. `detail=true` omits that parameter and returns full objects.
 
+## Compatibility
+
+Read `status.info.capabilities` from the current connection and reconnect after upgrades. Older providers may ignore unknown parameters. The bundled `help gaps` topic identifies which actions should be completed on the phone. A successful reconnect closes the previous event subscription.
+
+A connection advertising `cloud.batch_results` provides a zero-based `index` and `state` for each batch command. Treat missing or ambiguous receipts as `unknown`, including single provider operations. Check method results even for `returned`. Never replay a batch.
+
 ## Skills (in this repo)
 
 Canonical files: [`mcp/skills/lifeup-cloud/`](skills/lifeup-cloud/). Same copy is bundled into the MCP (`help`).
@@ -88,7 +94,7 @@ Canonical files: [`mcp/skills/lifeup-cloud/`](skills/lifeup-cloud/). Same copy i
 - **Cursor / Claude Desktop / WorkBuddy:** install the MCP only. Do not install a second skill.
 - **Claude Code / Pi / your own agent:** point the skill path at `mcp/skills/lifeup-cloud`, or copy that folder and edit it.
 
-There is no separate npm skill package. Fork the folder if you want a custom workflow.
+Regenerate both catalogs from the sibling `LifeUp-Wiki` checkout using `python3 scripts/extract-wiki-methods.py` and `python3 scripts/extract-wiki-queries.py` in this directory. Both accept `--wiki PATH` and `--out DIR`. Check the diff against manually maintained workflows, then run `npm test`, `npm run typecheck` and `python3 -m unittest discover -s test -p '*_test.py'`.
 
 ## First tools
 
@@ -98,7 +104,7 @@ There is no separate npm skill package. Fork the folder if you want a custom wor
 
 - **`help` `query`** — compact MCP list/read usage (`list_data`, paging, compact vs `detail=true`).
 - **`help` `query-index`** → **`help` `query/<anchor>`** — generated HTTP query reference (wiki `api-reference.md` via `mcp/scripts/extract-wiki-queries.py`).
-- **`help` `api-index`** → **`help` `<method>`** — URL Scheme / action parameters (unchanged).
+- **`help` `api-index`** → **`help` `<method>`** — URL Scheme / action parameters. Use `method/query` for the native query method.
 - **`get_diagnostics`** / **`GET /diagnostics`** — safe Cloud process snapshot without a successful `connect` or `/info`; optional `{ host, token }` only for this call. See bundled skill [`skills/lifeup-cloud/references/diagnostics.md`](skills/lifeup-cloud/references/diagnostics.md). Use **`help`** topic **`diagnostics`** (`{ "topic": "diagnostics" }`) alongside that file.
 
 ## Releases

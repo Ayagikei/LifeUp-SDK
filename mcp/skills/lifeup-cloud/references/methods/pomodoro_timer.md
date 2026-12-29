@@ -36,6 +36,11 @@ the same timer session as the app UI; it does not directly add Pomodoro records 
 | task_gid | Task group ID | positive integer | no | Can be combined with `task_name` to narrow the match. |
 | task_name | Task name | text | no | Exact match is preferred, with fuzzy matching as fallback. |
 | clear_task | Clear the timer task | `true` or `false` | no | `true` cannot be combined with a task locator. |
+| expected_session_id | Target session | Text | No | `action=status` → `countdown_session_id` / `count_up_session_id` |
+
+First check that `capabilities` in `/info` includes `pomodoro.expected_session_id`. Read the target mode’s session ID with `action=status`. Use `idle` for no session. Omit the parameter to skip the check. A stale ID leaves the timer unchanged and returns the current state with `applied=false`. `skip` checks the countdown. `select_task` defaults to the current mode.
+
+`lifeup://api/pomodoro_timer?action=pause&mode=count_up&expected_session_id=up-1659322800000`
 
 `select_task` requires either a task locator or `clear_task=true`. `start` may include the same
 task-selection parameters. Custom duration parameters are not supported: countdowns use the
@@ -71,7 +76,8 @@ is still saved as abandoned but awards no tomatoes.
 | countdown_state | Canonical countdown state | `running`, `paused`, or `stopped` |
 | countdown_phase | Countdown lifecycle phase | `idle`, `running`, `paused`, `completing`, `completed`, or `cancelled` |
 | countdown_stage | Canonical countdown stage | `work`, `short_break`, or `long_break` |
-| countdown_session_id | Canonical countdown session ID | text or null |
+| countdown_session_id | Canonical countdown session ID | Text / `null`<br/>`countdown_state=stopped` + (`null` / HTTP `"null"`) → `expected_session_id=idle` |
+| count_up_session_id | Count-up session ID | Text / `idle` |
 | countdown_total_millis | Countdown total duration | milliseconds |
 | countdown_remaining_millis | Countdown remaining duration | milliseconds |
 | count_up_state | Canonical count-up state | `running`, `paused`, or `stopped` |

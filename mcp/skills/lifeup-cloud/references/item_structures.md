@@ -13,11 +13,11 @@ Used by task `items`, achievement `items`, subtask `items`, and synthesis `input
 ]
 ```
 
-Field name is **`item_id`** (snake_case), not `itemId`.
+Use `item_id` and `amount` for writes. When copying rewards, map the returned `itemCount` to `amount`. Do not discard an unlisted ingredient because it is missing from the current shop list.
 
 #### 3. Purchase Limit Structure
 
-`purchase_limit` is a JSON array. Each object is one restriction rule.
+`purchase_limit` is a JSON array. Each object is one restriction rule. New phones validate the complete array first. Fix the failing row and submit the complete intended set. Omit unchanged rules. For a purchase, `maxPurchaseNumber` is an estimate and `purchaseLimitType` reports the limiting rule when available.
 
 | Field | Meaning | Type | Required | Notes |
 | ----- | ------- | ---- | -------- | ----- |
@@ -139,3 +139,7 @@ Loot box:
 ```
 
 !> `effects` overrides `disable_use`. Type 1 (not usable) in `effects` wins over `disable_use=false`.
+
+## Uploaded media
+
+With `item.upload_media`, upload the original file using Cloud `POST /files/upload`, then pass the returned readable URI in `add_item.icon` or `item.set_icon`. An audio effect needs a playable audio track. See `help item` and `help query/files-download` for the exact format. Use raw URI strings in MCP. The generated display URL is for reading only.

@@ -9,7 +9,7 @@ Help topic: `query/get-info`
 `GET /info` returns `Info`. LifeUp Cloud adds its own installed version to the app/provider information. No parameters.
 
 ```json
-{"code":200,"message":"success","data":{"appVersion":1,"appVersionName":"example","apiVersion":1,"cloudVersion":1,"cloudVersionName":"example"}}
+{"code":200,"message":"success","data":{"appVersion":1,"appVersionName":"example","apiVersion":1,"cloudVersion":1,"cloudVersionName":"example","capabilities":["history.search","cloud.batch_results"]}}
 ```
 
 ### Info :id=model-info
@@ -21,6 +21,7 @@ Help topic: `query/get-info`
 | `apiVersion` | integer | LifeUp API version. |
 | `cloudVersion` | integer | Installed LifeUp Cloud version code. |
 | `cloudVersionName` | string | Installed LifeUp Cloud version name. |
+| `capabilities` | string[] | Features supported by both the phone and Cloud, plus Cloud’s `cloud.batch_results`. Never infer support from a missing field. |
 
 ### GET /coin :id=get-coin
 

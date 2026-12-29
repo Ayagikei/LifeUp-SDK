@@ -60,7 +60,11 @@ export const DESTRUCTIVE_METHODS = new Set<string>([
 ])
 
 function flagTrue(value: unknown): boolean {
-  return value === true || value === "true"
+  return String(firstParam(value)).toLowerCase() === "true"
+}
+
+function firstParam(value: unknown): unknown {
+  return Array.isArray(value) ? value[0] : value
 }
 
 export function isDestructiveCall(
@@ -68,8 +72,8 @@ export function isDestructiveCall(
   params: Record<string, unknown> = {},
 ): boolean {
   if (DESTRUCTIVE_METHODS.has(method)) return true
-  if (method === "task_template" && params.method === "delete") return true
-  if (method === "subtask_operation" && params.operation === "delete") return true
+  if (method === "task_template" && String(firstParam(params.method)).toLowerCase() === "delete") return true
+  if (method === "subtask_operation" && String(firstParam(params.operation)).toLowerCase() === "delete") return true
   if (
     (method === "synthesis_formula" ||
       method === "skill" ||
@@ -99,4 +103,90 @@ export function assertCallableMethod(
     throw new Error(`${method} is destructive. Pass confirm=true to proceed.`)
   }
 
+}
+
+// Only gate new semantics. Older phones can silently ignore a parameter and still execute the rest.
+export function checkCallCapabilities(
+  method: string,
+  params: Record<string, unknown>,
+  requireCapability: (capability: string) => void,
+): void {
+  const has = (...keys: string[]) => keys.some(key => firstParam(params[key]) !== undefined)
+  const value = (key: string) => String(firstParam(params[key]))
+  switch (method) {
+    case "edit_task":
+    case "add_task": {
+      if (has("clear_repeat_end")) requireCapability("edit_task.clear_repeat_end")
+      if (has("auto_start")) requireCapability("edit_task.auto_start")
+      if (has("clear_background")) requireCapability("edit_task.clear_background")
+      if (has("clear_reminder")) requireCapability("edit_task.clear_reminder")
+      if (has("reminder_before_start_ms", "reminder_before_deadline_ms")) requireCapability("task.relative_reminder")
+      // add_task already supported repeat_end_mode.
+      const mode = value("repeat_end_mode")
+      if (has("repeat_end_inclusive") ||
+          (method === "edit_task" && has("repeat_end_mode") && mode.trim() !== "" && mode !== "null")) {
+        requireCapability("task.repeat_end_mode")
+      }
+      break
+    }
+    case "task_template": {
+      const action = value("method").toLowerCase()
+      if (action === "preview" || action === "apply") requireCapability(`task_template.${action}`)
+      if (action === "update" && has("todo", "notes", "words", "category", "category_id", "importance",
+        "difficulty", "exp", "coin", "coin_var", "frequency", "weekdays")) requireCapability("task_template.patch")
+      break
+    }
+    case "item":
+    case "add_item":
+      if (has("relist")) requireCapability("item.relist")
+      if (has("clear_desc")) requireCapability("item.clear_desc")
+      if (/^content:/i.test(value(method === "item" ? "set_icon" : "icon").trim()) ||
+        value("effects").includes("net.lifeupapp.lifeup.http.fileprovider")) requireCapability("item.upload_media")
+      break
+    case "synthesis_formula": {
+      const metadata = "synthesis_formula.metadata"
+      const editing = has("id") && !flagTrue(params.delete)
+      const full = has("inputItems", "input_items") && has("outputItems", "output_items")
+      if (has("name", "desc") || (editing && !full)) {
+        requireCapability(metadata)
+      }
+      break
+    }
+    case "complete_achievement":
+      if (has("claim_only")) requireCapability("achievement.claim_only")
+      break
+    case "achievement":
+      if (has("condition_ids")) requireCapability("achievement.condition_ids")
+      if (has("manage_secret")) requireCapability("achievement.secret_masked")
+      break
+    case "skill":
+      if (has("clear_desc")) requireCapability("skill.clear_desc")
+      break
+    case "level_define":
+      if (has("source")) requireCapability("level_define.source")
+      break
+    case "feeling":
+      if (has("expected_revision", "expected_update_time")) requireCapability("feeling.edit_fields")
+      if (has("expected_image_revision", "remove_image_uris")) requireCapability("feeling.image_patch")
+      break
+    case "pomodoro_timer":
+      if (has("expected_session_id")) requireCapability("pomodoro.expected_session_id")
+      break
+    case "add_pomodoro":
+      if (has("client_record_id")) requireCapability("pomodoro.client_record_id")
+      break
+    case "edit_pomodoro":
+      if (has("link_only", "clear_task")) requireCapability("pomodoro.link_only")
+      break
+    case "export_backup":
+      // The raw provider keeps legacy defaults on malformed flags, including account data.
+      for (const key of ["withMedia", "includeAccountSensitiveInfo", "includeEmojiImages"]) {
+        const option = params[key]
+        if (option !== undefined && typeof option !== "boolean" && option !== "true" && option !== "false") {
+          throw new Error(`${key} must be true or false. No backup requested.`)
+        }
+      }
+      if (has("includeAccountSensitiveInfo", "includeEmojiImages")) requireCapability("backup.options")
+      break
+  }
 }

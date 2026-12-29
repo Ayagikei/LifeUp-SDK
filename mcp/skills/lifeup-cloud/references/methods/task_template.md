@@ -4,7 +4,7 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Method name:** task_template
 
-**Description:** CRUD for task templates.
+**Description:** Manage task templates, preview a task or create one from a template.
 
 **Examples:**
 
@@ -15,13 +15,26 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 - Update template name: `lifeup://api/task_template?method=update&id=1&name=NewName`
 - Update template content from a task: `lifeup://api/task_template?method=update&id=1&from_task_id=1`
 - Delete template: `lifeup://api/task_template?method=delete&id=1`
+- Update selected fields (`task_template.patch`) → `lifeup://api/task_template?method=update&id=1&importance=3`
+- Preview (`task_template.preview`) → `lifeup://api/task_template?method=preview&id=1`
+- Create task (`task_template.apply`) → `lifeup://api/task_template?method=apply&id=1`
+
+`/info` → `capabilities` — Check the corresponding capabilities first. Older clients may ignore new parameters and still apply other changes.
+
+`method=update` can rename the template, replace its content from a task or patch only these fields → `todo`, `notes`, `words`, `category`, `category_id`, `importance`, `difficulty`, `exp`, `coin`, `coin_var`, `frequency`, `weekdays`. Do not combine patches with `from_task_id` or `from_task_gid`. `todo` must be nonblank, rewards nonnegative and `weekdays` follows `edit_task` rules.
+
+Preview uses the phone’s time zone and defaults without saving a task. Only applicable time fields are returned. Each application creates a new task with unfinished subtasks.
+
+Preview shows the amounts calculated by the phone, including automatic rewards. Saved one-time and unlimited templates (`frequency=0` and `frequency=-1`) retain inactive repeat end targets and behavior.
+
+Removing the deadline can leave a saved reminder offset. Until a deadline is set again, preview omits that reminder and applying the template schedules no such alarm. Direct task creation or editing rejects `reminder_before_deadline_ms` without a deadline.
 
 | Parameter | Meaning | Value | Example | Required | Notes |
 | --------- | ------- | ----- | ------- | -------- | ----- |
-| method | Operation | list / get / create / update / delete | list | Yes | - |
-| id | Template id | number > 0 | 1 | No* | Required for get/update/delete; alias: template_id |
+| method | Operation | list / get / create / update / delete / preview / apply | list | Yes | - |
+| id | Template id | number > 0 | 1 | No* | Required for get/update/delete/preview/apply (`template_id`) |
 | template_id | Template id | number > 0 | 1 | No* | Alias of id |
-| name | Template name | text | MyTemplate | No* | Required for create; required for update if not using from_task_id/from_task_gid |
+| name | Template name | text | MyTemplate | No* | Required for create, optional for update |
 | from_task_id | Build from task id | number > 0 | 1 | No | For create/update |
 | from_task_gid | Build from task group id | number > 0 | 1 | No | For create/update |
 | todo | Task content | text | Write diary | No* | Required for create when not using from_task_id/from_task_gid |
@@ -61,5 +74,16 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | id | template id | number | For get/create/update/delete |
 | name | template name | text | For get/create/update |
 | success | whether success | true / false | For create/update/delete |
+| todo | Task content | text | `method=preview` |
+| notes | Notes | text | `method=preview` |
+| time_zone | Phone time zone | text | `method=preview` |
+| subtask_count | Subtask count | number | `method=preview` |
+| coin | Base coin reward | Long | `method=preview` |
+| coin_var | Additional coin variation | Long | `method=preview` |
+| start_time | Start time | number (ms) | `method=preview` |
+| deadline | Due time | number (ms) | `method=preview` |
+| remind_time | Reminder time | number (ms) | `method=preview` |
+| task_id | Task ID | number | `method=apply` |
+| task_gid | Task group ID | number | `method=apply` |
 
 <br/>
