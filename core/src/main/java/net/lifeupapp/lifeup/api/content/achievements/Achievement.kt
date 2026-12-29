@@ -21,8 +21,38 @@ data class Achievement(
     val itemAmount: Int?,
     val unlockedTime: Long?,
     val items: List<RewardItem>?,
-    val color: String? = null
+    val color: String? = null,
+    val secret: Boolean? = null,
+    val secretMasked: Boolean? = null,
+    val skills: List<Long>? = null,
+    val autoUseItem: Boolean? = null,
+    val writeFeeling: Boolean? = null,
+    val unclaimedCount: Int? = null,
 ) {
+    // Keep the original JVM constructor, copy and copy$default for precompiled clients.
+    constructor(
+        id: Long?, name: String, desc: String, iconUri: String, categoryId: Long, status: Int, exp: Int,
+        coin: Long, coinVariable: Long, type: Int, progress: Int, order: Int, itemId: Long?, itemAmount: Int?,
+        unlockedTime: Long?, items: List<RewardItem>?, color: String? = null,
+    ) : this(
+        id, name, desc, iconUri, categoryId, status, exp, coin, coinVariable, type, progress, order, itemId,
+        itemAmount, unlockedTime, items, color, secret = null,
+    )
+
+    @JvmName("copy")
+    fun copyLegacy(
+        id: Long? = this.id, name: String = this.name, desc: String = this.desc,
+        iconUri: String = this.iconUri, categoryId: Long = this.categoryId, status: Int = this.status,
+        exp: Int = this.exp, coin: Long = this.coin, coinVariable: Long = this.coinVariable,
+        type: Int = this.type, progress: Int = this.progress, order: Int = this.order,
+        itemId: Long? = this.itemId, itemAmount: Int? = this.itemAmount,
+        unlockedTime: Long? = this.unlockedTime, items: List<RewardItem>? = this.items,
+        color: String? = this.color,
+    ): Achievement = copy(
+        id, name, desc, iconUri, categoryId, status, exp, coin, coinVariable, type, progress, order, itemId,
+        itemAmount, unlockedTime, items, color,
+    )
+
     class Builder {
         private var id: Long? = null
         private var name: String = ""

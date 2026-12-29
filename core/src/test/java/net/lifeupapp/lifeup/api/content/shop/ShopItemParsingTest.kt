@@ -11,6 +11,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShopItemParsingTest {
+    @Test
+    fun previewAndInventoryPreserveZeroAndMissingLimitTypes() {
+        val item = itemFrom(mapOf("unlist" to "1", "ownNumber" to "2", "maxPurchaseNumber" to "0"))
+        assertTrue(item.unlist)
+        assertEquals(2, item.ownNumber)
+        assertEquals(0, item.maxPurchaseNumber)
+        assertNull(item.purchaseLimitType)
+        assertEquals(0, itemFrom(mapOf("purchaseLimitType" to "0")).purchaseLimitType)
+    }
 
     @Test
     fun effects_preserveOrderNestedInfoAndIconUris() {
@@ -42,6 +51,7 @@ class ShopItemParsingTest {
                 "getColumnIndex" -> columns.keys.indexOf(args!![0])
                 "isNull" -> columns.values.elementAt(args!![0] as Int) == null
                 "getString" -> columns.values.elementAt(args!![0] as Int)
+                "getInt" -> columns.values.elementAt(args!![0] as Int)!!.toInt()
                 else -> error(method.name)
             }
         } as Cursor

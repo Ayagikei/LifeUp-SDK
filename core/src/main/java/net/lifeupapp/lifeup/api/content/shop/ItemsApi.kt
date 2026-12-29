@@ -53,7 +53,9 @@ class ItemsApi(private val context: Context) : ContentProviderApi {
         return Result.success(categories)
     }
 
-    fun listItems(categoryId: Long?): Result<List<ShopItem>> {
+    fun listItems(categoryId: Long?): Result<List<ShopItem>> = listItemsByScope(categoryId, inventory = false)
+
+    fun listItemsByScope(categoryId: Long?, inventory: Boolean): Result<List<ShopItem>> {
         val items = mutableListOf<ShopItem>()
         try {
             val uri = buildString {
@@ -61,9 +63,11 @@ class ItemsApi(private val context: Context) : ContentProviderApi {
                 if (categoryId != null) {
                     append("/$categoryId")
                 }
+                if (inventory) append("?inventory=true")
             }
             context.forEachContent(uri) {
-                items.add(it.toShopItem())
+                val item = it.toShopItem()
+                if (!inventory || item.ownNumber > 0) items.add(item)
             }
         } catch (e: Exception) {
             return Result.failure(e)
@@ -104,6 +108,7 @@ internal fun Cursor.toShopItem(): ShopItem = ShopItem.builder {
     setOrder(getIntOrNull("order") ?: 0)
     setDisablePurchase(getIntOrNull("disablePurchase") == 1)
     setMaxPurchaseNumber(getIntOrNull("maxPurchaseNumber"))
+    setPurchaseLimitType(getIntOrNull("purchaseLimitType"))
     setTitleColorString(getStringOrNull("titleColorString"))
     setActionText(getStringOrNull("actionText"))
     setUnlist(getIntOrNull("unlist") == 1)

@@ -8,6 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import net.lifeupapp.lifeup.api.exception.CloudBusyException
 import net.lifeupapp.lifeup.api.exception.CloudException
 import net.lifeupapp.lifeup.http.vo.CallUrlResult
@@ -185,11 +187,13 @@ internal suspend fun <T> ApplicationCall.respondProviderResult(
     execution: ProviderExecution = sharedProviderExecution,
     admission: ProviderAdmission = sharedProviderAdmission,
     onFailure: (suspend (Throwable) -> Unit)? = null,
+    shareRead: Boolean = true,
     onSuccess: suspend (T) -> Unit,
 ) {
     val result = try {
         if (requestsLimitedConcurrency()) {
-            admission.read(providerCoalesceKey(), route, execution, block)
+            if (shareRead) admission.read(providerCoalesceKey(), route, execution, block)
+            else admission.runHeavy(route, execution, block)
         } else {
             execution.run(PROVIDER_OPERATION_READ, route, block = block)
         }
@@ -261,6 +265,31 @@ internal fun contentProviderPostResults(
     return resultList.wrapAsResponse()
 }
 
+/**
+ * A returned provider bundle may still contain a command-specific status. Never infer success
+ * from transport alone. If the provider disappears, preserve prior results and stop issuing writes.
+ */
+internal fun detailedProviderResults(
+    body: RawQueryVo,
+    call: (String) -> JsonObject?,
+): HttpResponse<List<CallUrlResult>?> {
+    var interrupted = false
+    val urls = body.urls.orEmpty() + listOfNotNull(body.url)
+    return urls.mapIndexed { index, url ->
+        if (interrupted) return@mapIndexed CallUrlResult(url, null, index, "skipped")
+        val result = catchProviderFailure { call(url) }.getOrNull()
+        val state = when {
+            result == null -> {
+                interrupted = true
+                "unknown"
+            }
+            (result["api_result"] as? JsonPrimitive)?.booleanOrNull == false -> "failed"
+            else -> "returned"
+        }
+        CallUrlResult(url, result, index, state)
+    }.wrapAsResponse()
+}
+
 internal suspend fun ApplicationCall.respondContentProviderGet(
     urls: List<String>?,
     execution: ProviderExecution = sharedProviderExecution,
@@ -302,7 +331,10 @@ internal suspend fun ApplicationCall.respondContentProviderPost(
         batchSize,
         execution,
         admission,
-        block = { contentProviderPostResults(body.urls, body.url, call) },
+        block = {
+            if (body.detailed) detailedProviderResults(body, call)
+            else contentProviderPostResults(body.urls, body.url, call)
+        },
     )
 }
 

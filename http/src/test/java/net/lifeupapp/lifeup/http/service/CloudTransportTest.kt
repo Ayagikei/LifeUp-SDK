@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import net.lifeupapp.lifeup.http.vo.HttpResponse
 import okhttp3.Connection
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -44,6 +45,29 @@ class CloudTransportTest {
         assertEquals(90, config.requestReadTimeoutSeconds)
         assertEquals(30, config.responseWriteTimeoutSeconds)
         assertEquals(true, config.tcpKeepAlive)
+    }
+
+    @Test fun legacyEncodedCommandWithLongNotesReachesTheProviderOnce() {
+        val notes = "写完今天的阅读笔记。".repeat(80) + "\n+ & # % ?"
+        val scheme = "http://api/edit_task".toHttpUrl().newBuilder()
+            .addQueryParameter("id", "15")
+            .addQueryParameter("notes", notes)
+            .build().toString().replaceFirst("http:", "lifeup:")
+        val seen = mutableListOf<String?>()
+        serve({
+            routing {
+                get("/api/contentprovider") {
+                    seen.add(call.request.queryParameters["url"])
+                    call.respondText("received")
+                }
+            }
+        }) { base ->
+            val url = "$base/api/contentprovider".toHttpUrl().newBuilder()
+                .addQueryParameter("url", scheme).build().toString()
+            assertTrue(url.length > 4096)
+            get(url).use { assertEquals(200, it.code) }
+            assertEquals(listOf(scheme), seen)
+        }
     }
 
     @Test fun unauthorizedCannotRunHandler() {

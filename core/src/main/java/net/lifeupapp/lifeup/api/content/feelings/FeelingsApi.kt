@@ -1,6 +1,7 @@
 package net.lifeupapp.lifeup.api.content.feelings
 
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
 import kotlinx.serialization.decodeFromString
 import net.lifeupapp.lifeup.api.content.ContentProviderApi
@@ -22,27 +23,7 @@ class FeelingsApi(private val context: Context) : ContentProviderApi {
                 .build()
 
             context.forEachContent(uri.toString()) {
-                val id = it.getLongOrNull("_ID")
-                val content = it.getStringOrNull("content")
-                val isFav = it.getIntOrNull("isFav")
-                val title = it.getStringOrNull("title")
-                val time = it.getLongOrNull("time")
-                val attachments = it.getStringOrNull("attachments")
-                val type = it.getIntOrNull("type")
-
-                feelings.add(
-                    Feelings.builder {
-                        setId(id)
-                        setContent(content ?: "ERROR: content is null")
-                        setIsFav(isFav == 1)
-                        setTitle(title ?: "ERROR: title is null")
-                        setTime(time ?: 0)
-                        json.decodeFromString<List<String>?>(attachments ?: "[]")?.let {
-                            setAttachments(it)
-                        }
-                        setType(type ?: 0)
-                    }
-                )
+                feelings.add(it.readFeeling())
             }
         } catch (e: Exception) {
             return Result.failure(e)
@@ -50,4 +31,19 @@ class FeelingsApi(private val context: Context) : ContentProviderApi {
 
         return Result.success(feelings)
     }
+}
+
+internal fun Cursor.readFeeling(): Feelings = Feelings.builder {
+    setId(getLongOrNull("_ID"))
+    setContent(getStringOrNull("content") ?: "ERROR: content is null")
+    setIsFav(getIntOrNull("isFav") == 1)
+    setTitle(getStringOrNull("title") ?: "ERROR: title is null")
+    setTime(getLongOrNull("time") ?: 0L)
+    setAttachments(json.decodeFromString<List<String>?>(getStringOrNull("attachments") ?: "[]").orEmpty())
+    setType(getIntOrNull("type") ?: 0)
+    setRelateId(getLongOrNull("relateId"))
+    setUsageCount(getIntOrNull("usageCount"))
+    setUpdateTime(getLongOrNull("updateTime"))
+    setRevision(getStringOrNull("revision"))
+    setImageRevision(getStringOrNull("imageRevision"))
 }

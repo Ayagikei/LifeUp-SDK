@@ -8,6 +8,12 @@ import org.junit.Test
 
 class SkillsApiParsingTest {
     @Test
+    fun hiddenSkillsRequireExplicitOptIn() {
+        assertEquals(false, skillsUri(false).contains('?'))
+        assertEquals(skillsUri(false) + "?include_hidden=true", skillsUri(true))
+    }
+
+    @Test
     fun newProvider_preservesLongGroupIdAndZeroStatus() {
         val skill = skillFrom(mapOf<String, Any?>("group_id" to 4_000_000_000L, "status" to 0))
         assertEquals(4_000_000_000L, skill.groupId)

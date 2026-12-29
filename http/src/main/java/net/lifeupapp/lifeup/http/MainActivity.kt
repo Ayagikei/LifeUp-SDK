@@ -61,6 +61,7 @@ import net.lifeupapp.lifeup.http.service.KtorService
 import net.lifeupapp.lifeup.http.service.LifeUpService
 import net.lifeupapp.lifeup.http.utils.CloudControl
 import net.lifeupapp.lifeup.http.utils.getIpAddressListInLocalNetwork
+import net.lifeupapp.lifeup.http.utils.hostAndPort
 import net.lifeupapp.lifeup.http.ui.FloatingWindowController
 import net.lifeupapp.lifeup.http.ui.showIpAddressCopyDialog
 import net.lifeupapp.lifeup.http.utils.setHtmlText
@@ -514,9 +515,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateLocalIpAddress() {
-        localIpAddresses = getIpAddressListInLocalNetwork().distinct()
+        localIpAddresses = getIpAddressListInLocalNetwork()
         val localIpAddress = localIpAddresses.joinToString("\n") {
-            "$it:${KtorService.port.value}"
+            hostAndPort(it, KtorService.port.value)
         }
         if (localIpAddress.isNotBlank()) {
             binding.tvStatusServerIp.text =

@@ -11,6 +11,7 @@ import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import net.lifeupapp.lifeup.http.R
 import net.lifeupapp.lifeup.http.databinding.DialogCopyIpBinding
+import net.lifeupapp.lifeup.http.utils.hostAndPort
 
 internal fun Context.showIpAddressCopyDialog(ipAddresses: List<String>, port: Int): AlertDialog {
     val binding = DialogCopyIpBinding.inflate(LayoutInflater.from(this))
@@ -23,10 +24,7 @@ internal fun Context.showIpAddressCopyDialog(ipAddresses: List<String>, port: In
         values = when (checkedId) {
             R.id.format_ip -> ipAddresses
             R.id.format_port -> listOf(port.toString())
-            R.id.format_ip_port -> ipAddresses.map { ip ->
-                // IPv6 addresses need brackets to distinguish the host from the port.
-                if (':' in ip) "[$ip]:$port" else "$ip:$port"
-            }
+            R.id.format_ip_port -> ipAddresses.map { hostAndPort(it, port) }
             else -> return@addOnButtonCheckedListener
         }
         adapter.clear()

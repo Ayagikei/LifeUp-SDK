@@ -11,13 +11,14 @@ import net.lifeupapp.lifeup.api.utils.getLongOrNull
 
 class StatisticsApi(private val context: Context) : ContentProviderApi {
 
-    fun getStatistics(timeRangeStart: Long? = null, timeRangeEnd: Long? = null): Result<Statistics> {
+    fun getStatistics(timeRangeStart: Long? = null, timeRangeEnd: Long? = null): Result<Statistics> =
+        getStatisticsForRange(timeRangeStart, timeRangeEnd, includeStart = false)
+
+    fun getStatisticsForRange(timeRangeStart: Long?, timeRangeEnd: Long?, includeStart: Boolean): Result<Statistics> {
         return try {
+            val filters = focusParameters(timeRangeStart, timeRangeEnd, includeStart)
             val uri = Uri.parse(ContentProviderUrl.STATISTICS).buildUpon().apply {
-                if (timeRangeStart != null && timeRangeEnd != null && timeRangeStart < timeRangeEnd) {
-                    appendQueryParameter("time_range_start", timeRangeStart.toString())
-                    appendQueryParameter("time_range_end", timeRangeEnd.toString())
-                }
+                filters.forEach { (key, value) -> appendQueryParameter(key, value) }
             }.build()
             var found: Statistics? = null
             context.forEachContent(uri.toString()) {
@@ -25,6 +26,7 @@ class StatisticsApi(private val context: Context) : ContentProviderApi {
                     start = it.getLongOrNull("start"),
                     end = it.getLongOrNull("end"),
                     tomatoes = it.getIntOrNull("tomatoes") ?: 0,
+                    tomatoesExact = it.getDoubleOrNull("tomatoesExact"),
                     pomodoroMinutes = it.getIntOrNull("pomodoroMinutes") ?: 0,
                     focusCount = it.getIntOrNull("focusCount") ?: 0,
                     tasksCompleted = it.getIntOrNull("tasksCompleted") ?: 0,

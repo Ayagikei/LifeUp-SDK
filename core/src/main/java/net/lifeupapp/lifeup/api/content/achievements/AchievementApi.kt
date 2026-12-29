@@ -1,6 +1,7 @@
 package net.lifeupapp.lifeup.api.content.achievements
 
 import android.content.Context
+import android.database.Cursor
 import net.lifeupapp.lifeup.api.content.ContentProviderApi
 import net.lifeupapp.lifeup.api.content.ContentProviderUrl
 import net.lifeupapp.lifeup.api.content.achievements.category.AchievementCategory
@@ -77,46 +78,7 @@ class AchievementApi(private val context: Context) : ContentProviderApi {
         val achievements = mutableListOf<Achievement>()
         try {
             context.forEachContent(uri) {
-                val id = it.getLongOrNull("_ID")
-                val name = it.getStringOrNull("name")
-                val desc = it.getStringOrNull("desc")
-                val icon = it.getStringOrNull("icon")
-                val contentCategoryId = it.getLongOrNull("categoryId")
-                val status = it.getIntOrNull("status")
-                val exp = it.getIntOrNull("exp")
-                val coin = it.getLongOrNull("coin")
-                val coinVariable = it.getLongOrNull("coinVariable")
-                val type = it.getIntOrNull("type")
-                val progress = it.getIntOrNull("progress")
-                val order = it.getIntOrNull("order")
-                val itemId = it.getLongOrNull("itemId")
-                val itemAmount = it.getIntOrNull("itemAmount")
-                val unlockedTime = it.getLongOrNull("unlocked_time")
-                val itemsJson = it.getStringOrNull("items")
-                val items = itemsJson?.decodeFromStringOrNull<List<RewardItem>>() ?: emptyList()
-                val color = it.getStringOrNull("color")
-
-                achievements.add(
-                    Achievement.builder {
-                        setId(id)
-                        setName(name ?: "ERROR: name is null")
-                        setDesc(desc ?: "")
-                        setIconUri(icon ?: "")
-                        setCategoryId(contentCategoryId ?: 0)
-                        setStatus(status ?: 0)
-                        setExp(exp ?: 0)
-                        setCoin(coin ?: 0)
-                        setCoinVariable(coinVariable ?: 0)
-                        setType(type ?: 0)
-                        setProgress(progress ?: 0)
-                        setOrder(order ?: 0)
-                        setItemId(itemId)
-                        setItemAmount(itemAmount)
-                        setUnlockedTime(unlockedTime)
-                        setItems(items)
-                        setColor(color)
-                    }
-                )
+                achievements.add(it.readAchievement())
             }
         } catch (e: Exception) {
             return Result.failure(e)
@@ -152,4 +114,60 @@ internal fun resolveAchievementCategoryIds(
     categories: List<AchievementCategory>
 ): List<Long> {
     return categoryId?.let(::listOf) ?: categories.mapNotNull { it.id }
+}
+
+internal fun Cursor.readAchievement(): Achievement {
+    val id = getLongOrNull("_ID")
+    val name = getStringOrNull("name")
+    val desc = getStringOrNull("desc")
+    val icon = getStringOrNull("icon")
+    val contentCategoryId = getLongOrNull("categoryId")
+    val status = getIntOrNull("status")
+    val exp = getIntOrNull("exp")
+    val coin = getLongOrNull("coin")
+    val coinVariable = getLongOrNull("coinVariable")
+    val type = getIntOrNull("type")
+    val progress = getIntOrNull("progress")
+    val order = getIntOrNull("order")
+    val itemId = getLongOrNull("itemId")
+    val itemAmount = getIntOrNull("itemAmount")
+    val unlockedTime = getLongOrNull("unlocked_time")
+    val itemsJson = getStringOrNull("items")
+    val items = itemsJson?.decodeFromStringOrNull<List<RewardItem>>() ?: emptyList()
+    val color = getStringOrNull("color")
+
+    val secret = getBooleanOrNull("secret")
+    val masked = getBooleanOrNull("secretMasked")
+    val hidden = masked == true || (secret == true && status == 0)
+    return Achievement.builder {
+        setId(id)
+        setCategoryId(contentCategoryId ?: 0)
+        setStatus(status ?: 0)
+        setType(type ?: 0)
+        setOrder(order ?: 0)
+        if (hidden) {
+            setName("???")
+            setItems(emptyList())
+        } else {
+            setName(name ?: "ERROR: name is null")
+            setDesc(desc ?: "")
+            setIconUri(icon ?: "")
+            setExp(exp ?: 0)
+            setCoin(coin ?: 0)
+            setCoinVariable(coinVariable ?: 0)
+            setProgress(progress ?: 0)
+            setItemId(itemId)
+            setItemAmount(itemAmount)
+            setUnlockedTime(unlockedTime)
+            setItems(items)
+            setColor(color)
+        }
+    }.copy(
+        secret = secret,
+        secretMasked = if (hidden) true else masked,
+        skills = if (hidden) null else getStringOrNull("skills")?.decodeFromStringOrNull<List<Long>>(),
+        autoUseItem = if (hidden) null else getBooleanOrNull("autoUseItem"),
+        writeFeeling = if (hidden) null else getBooleanOrNull("writeFeeling"),
+        unclaimedCount = if (hidden) 0 else getIntOrNull("unclaimedCount")
+    )
 }

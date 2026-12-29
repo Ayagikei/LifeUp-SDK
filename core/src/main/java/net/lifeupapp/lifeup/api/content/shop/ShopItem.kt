@@ -25,8 +25,38 @@ data class ShopItem(
     val disableUse: Boolean = false,
     val purchaseLimit: String? = null,
     val limitScope: String? = null,
-    val effects: List<ShopItemEffect>? = null
+    val effects: List<ShopItemEffect>? = null,
+    val purchaseLimitType: Int? = null
 ) {
+    // Keep the original JVM constructor, copy and copy$default for precompiled clients.
+    constructor(
+        id: Long?, name: String, desc: String, icon: String, categoryId: Long, stockNumber: Int,
+        ownNumber: Int, price: Long, order: Int, disablePurchase: Boolean, maxPurchaseNumber: Int?,
+        titleColorString: String? = null, actionText: String? = null, unlist: Boolean = false,
+        disableUse: Boolean = false, purchaseLimit: String? = null, limitScope: String? = null,
+        effects: List<ShopItemEffect>? = null,
+    ) : this(
+        id, name, desc, icon, categoryId, stockNumber, ownNumber, price, order, disablePurchase,
+        maxPurchaseNumber, titleColorString, actionText, unlist, disableUse, purchaseLimit, limitScope,
+        effects, purchaseLimitType = null,
+    )
+
+    @JvmName("copy")
+    fun copyLegacy(
+        id: Long? = this.id, name: String = this.name, desc: String = this.desc, icon: String = this.icon,
+        categoryId: Long = this.categoryId, stockNumber: Int = this.stockNumber,
+        ownNumber: Int = this.ownNumber, price: Long = this.price, order: Int = this.order,
+        disablePurchase: Boolean = this.disablePurchase, maxPurchaseNumber: Int? = this.maxPurchaseNumber,
+        titleColorString: String? = this.titleColorString, actionText: String? = this.actionText,
+        unlist: Boolean = this.unlist, disableUse: Boolean = this.disableUse,
+        purchaseLimit: String? = this.purchaseLimit, limitScope: String? = this.limitScope,
+        effects: List<ShopItemEffect>? = this.effects,
+    ): ShopItem = copy(
+        id, name, desc, icon, categoryId, stockNumber, ownNumber, price, order, disablePurchase,
+        maxPurchaseNumber, titleColorString, actionText, unlist, disableUse, purchaseLimit, limitScope,
+        effects,
+    )
+
     class Builder {
         private var id: Long? = null
         private var name: String = ""
@@ -39,6 +69,7 @@ data class ShopItem(
         private var order: Int = 0
         private var disablePurchase: Boolean = false
         private var maxPurchaseNumber: Int? = null
+        private var purchaseLimitType: Int? = null
         private var titleColorString: String? = null
         private var actionText: String? = null
         private var unlist: Boolean = false
@@ -59,6 +90,7 @@ data class ShopItem(
             apply { this.disablePurchase = disablePurchase }
         fun setMaxPurchaseNumber(maxPurchaseNumber: Int?) =
             apply { this.maxPurchaseNumber = maxPurchaseNumber }
+        fun setPurchaseLimitType(value: Int?) = apply { purchaseLimitType = value }
         fun setTitleColorString(titleColorString: String?) =
             apply { this.titleColorString = titleColorString }
         fun setActionText(actionText: String?) = apply { this.actionText = actionText }
@@ -81,6 +113,7 @@ data class ShopItem(
                 order = order,
                 disablePurchase = disablePurchase,
                 maxPurchaseNumber = maxPurchaseNumber,
+                purchaseLimitType = purchaseLimitType,
                 titleColorString = titleColorString,
                 actionText = actionText,
                 unlist = unlist,

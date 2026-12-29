@@ -1,7 +1,8 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package net.lifeupapp.lifeup.api.content.tasks
 
 import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import net.lifeupapp.lifeup.api.content.common.RewardItem
 
@@ -44,13 +45,60 @@ data class Task(
     val difficulty: Int? = null,
     val isFrozen: Boolean? = null,
     // History shares this model and must not gain current-task keys.
-    @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val background: TaskBackground? = null,
-    @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val schemeFrequency: Int? = null
+    val schemeFrequency: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val taskType: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val currentCycle: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isAutoStart: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val startAtDeadline: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isTeamTask: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isAffectShopReward: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val enableProportionalSettlement: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val expectedFocusMinutes: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reminderBeforeStartMillis: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reminderBeforeDeadlineMillis: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val autoUseItem: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val writeFeelings: Boolean? = null,
 ) {
+    // Keep the original JVM constructor, copy and copy$default for precompiled clients.
+    constructor(
+        id: Long?, gid: Long?, name: String, notes: String, status: Int, startTime: Long, deadline: Long,
+        remindTime: Long, frequency: Int, exp: Int, skillIds: List<Long>, coin: Long, coinVariable: Long,
+        itemId: Long, itemAmount: Int, words: String, categoryId: Long, order: Int, nameExtended: String,
+        endTime: Long, items: List<RewardItem>, subTasks: List<SubTask>,
+        countProgress: TaskCountProgress? = null, repeatEndCondition: TaskRepeatEndCondition? = null,
+        weekdays: String = "", importance: Int? = null, difficulty: Int? = null, isFrozen: Boolean? = null,
+        background: TaskBackground? = null, schemeFrequency: Int? = null,
+    ) : this(
+        id, gid, name, notes, status, startTime, deadline, remindTime, frequency, exp, skillIds, coin,
+        coinVariable, itemId, itemAmount, words, categoryId, order, nameExtended, endTime, items, subTasks,
+        countProgress, repeatEndCondition, weekdays, importance, difficulty, isFrozen, background,
+        schemeFrequency, taskType = null,
+    )
+
+    @JvmName("copy")
+    fun copyLegacy(
+        id: Long? = this.id, gid: Long? = this.gid, name: String = this.name, notes: String = this.notes,
+        status: Int = this.status, startTime: Long = this.startTime, deadline: Long = this.deadline,
+        remindTime: Long = this.remindTime, frequency: Int = this.frequency, exp: Int = this.exp,
+        skillIds: List<Long> = this.skillIds, coin: Long = this.coin, coinVariable: Long = this.coinVariable,
+        itemId: Long = this.itemId, itemAmount: Int = this.itemAmount, words: String = this.words,
+        categoryId: Long = this.categoryId, order: Int = this.order, nameExtended: String = this.nameExtended,
+        endTime: Long = this.endTime, items: List<RewardItem> = this.items,
+        subTasks: List<SubTask> = this.subTasks, countProgress: TaskCountProgress? = this.countProgress,
+        repeatEndCondition: TaskRepeatEndCondition? = this.repeatEndCondition,
+        weekdays: String = this.weekdays, importance: Int? = this.importance,
+        difficulty: Int? = this.difficulty, isFrozen: Boolean? = this.isFrozen,
+        background: TaskBackground? = this.background, schemeFrequency: Int? = this.schemeFrequency,
+    ): Task = copy(
+        id, gid, name, notes, status, startTime, deadline, remindTime, frequency, exp, skillIds, coin,
+        coinVariable, itemId, itemAmount, words, categoryId, order, nameExtended, endTime, items, subTasks,
+        countProgress, repeatEndCondition, weekdays, importance, difficulty, isFrozen, background,
+        schemeFrequency,
+    )
+
     class Builder {
         private var id: Long? = null
         private var gid: Long? = null
