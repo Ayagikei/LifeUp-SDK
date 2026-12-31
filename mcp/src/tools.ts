@@ -252,8 +252,12 @@ export function registerTools(server: McpServer, session: Session): void {
     inputSchema: z.object({
       todo: z.string(),
       notes: z.string().optional(),
+      importance: z.number().int().optional(),
+      difficulty: z.number().int().optional(),
       coin: z.number().int().optional(),
       exp: z.number().int().optional(),
+      auto_coin: z.boolean().optional().describe("Recalculate coins once; replaces coin and clears variance."),
+      auto_exp: z.boolean().optional().describe("Recalculate XP once from the selected skills and task levels."),
       skills: z.array(z.number().int()).optional(),
       category: z.number().int().optional(),
       frequency: z.number().int().optional(),

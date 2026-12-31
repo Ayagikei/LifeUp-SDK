@@ -28,6 +28,7 @@ private val supportedPhoneCapabilities = setOf(
     "skill.clear_desc",
     "skill.include_hidden",
     "synthesis_formula.metadata",
+    "task.auto_rewards",
     "task.edit_fields",
     "task.relative_reminder",
     "task.repeat_end_mode",

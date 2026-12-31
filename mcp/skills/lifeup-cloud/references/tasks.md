@@ -17,7 +17,9 @@ On `complete.freeze` phones, a synchronous completion can return `id`, `operatio
 
 ## add_task
 
-First-slice: `todo` (required), `notes`, `coin`, `exp`, `skills[]`, `category`, `frequency`, `weekdays`, `item_id`|`item_name`.
+Common fields: `todo` (required), `notes`, `importance`, `difficulty`, `coin`, `exp`, `auto_coin`, `auto_exp`, `skills[]`, `category`, `frequency`, `weekdays`, `item_id`|`item_name`.
+
+With `task.auto_rewards`, set `auto_coin=true` and/or `auto_exp=true` on `add_task` or `call_api` → `edit_task` to recalculate just once. For example, `{"method":"edit_task","params":{"id":123,"difficulty":2,"auto_coin":true}}` replaces coins and clears variance without changing XP. The phone uses the updated levels and, for XP, the selected skills (none means zero). Only the amounts are saved. Omit the flags to keep normal numeric edits. Changing count-task rewards can reset progress and reverse prior settlements.
 
 `frequency`: `0` once, `1` daily, `N>1` every N days, `-1` unlimited, `-3` Ebbinghaus, `-4` monthly, `-5` yearly.
 
@@ -27,7 +29,7 @@ Returns `task_id` / `task_gid` in `calls[].data`. Outer HTTP 200 is not enough.
 
 Omit unused scalar fields. In `edit_task`, `remind_time=null` preserves the reminder. Use `clear_reminder=true` to remove it. Subtask reminders retain their own `null` removal rule.
 
-Also on wiki / `call_api`: `coin_var`, `importance`, `difficulty`, `deadline`, `no_deadline`, `color`, `background_*`, `start_time`, `auto_use_item`, `remind_time`, `pin`, `words`, `frozen`, `freeze_until`, `*_penalty_factor`, `write_feelings`, `item_amount`, `items`, `task_type`, `target_times`, `is_affect_shop_reward`, `enable_proportional_settlement`, `expected_focus_minutes`, `repeat_end_*`.
+Also on wiki / `call_api`: `coin_var`, `deadline`, `no_deadline`, `color`, `background_*`, `start_time`, `auto_use_item`, `remind_time`, `pin`, `words`, `frozen`, `freeze_until`, `*_penalty_factor`, `write_feelings`, `item_amount`, `items`, `task_type`, `target_times`, `is_affect_shop_reward`, `enable_proportional_settlement`, `expected_focus_minutes`, `repeat_end_*`.
 
 ## Edit a task
 

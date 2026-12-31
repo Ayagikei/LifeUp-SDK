@@ -63,6 +63,32 @@ test("legacy schedule placeholders do not require new capabilities", () => {
   }
 })
 
+test("one-shot rewards require phone support only when requested", async () => {
+  const old = harness([])
+  await assert.rejects(old.invoke("add_task", { todo: "Read", auto_coin: true }), /task.auto_rewards/)
+  await assert.rejects(old.invoke("call_api_batch", { calls: [
+    { method: "add_task", params: { todo: "Read" } },
+    { method: "edit_task", params: { id: 1, auto_exp: "true" } },
+  ] }), /task.auto_rewards/)
+  assert.equal(old.requests.length, 0)
+  await old.invoke("add_task", { todo: "Read", auto_exp: false, coin: 0 })
+  assert.equal(old.requests.length, 1)
+
+  const current = harness(["task.auto_rewards"])
+  await current.invoke("add_task", {
+    todo: "Read", importance: 4, difficulty: 2, skills: [2], auto_coin: true, auto_exp: true,
+  })
+  const params = new URL(current.requests[0].body!.urls[0]).searchParams
+  assert.deepEqual(Object.fromEntries(params), {
+    todo: "Read", importance: "4", difficulty: "2", skills: "2", auto_coin: "true", auto_exp: "true",
+  })
+  await current.invoke("call_api", { method: "edit_task", params: { id: 1, auto_exp: true } })
+  assert.deepEqual(current.requests[1].body, { urls: ["lifeup://api/edit_task?id=1&auto_exp=true"] })
+  for (const topic of ["overview", "tasks", "add_task", "edit_task", "gaps"]) {
+    assert.match(await readHelp(topic), /task\.auto_rewards/)
+  }
+})
+
 test("new parameters map to the phone capability names", () => {
   const cases: [string, Record<string, unknown>, string][] = [
     ["edit_task", { clear_reminder: true }, "edit_task.clear_reminder"],

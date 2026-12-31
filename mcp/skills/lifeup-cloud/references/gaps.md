@@ -6,6 +6,7 @@ Use the current connection’s `status.info.capabilities`. A higher version numb
 | --- | --- | --- |
 | Clear a repeat end without changing the schedule | `edit_task.clear_repeat_end` | Edit the positive target only. Remove it on the phone. |
 | Finish a final cycle and keep the next frozen | `complete.freeze` | Use the phone for the last cycle. |
+| Recalculate coins or XP on a single task write | `task.auto_rewards` | Ask for explicit amounts or use the phone. Do not silently drop an automatic reward request. |
 | Resolve dates and auto rewards before applying a template | `task_template.preview` and `task_template.apply` | Keep list, get, rename and create-from-task operations. |
 | Search history on the phone | `history.search` | Use `gid` or offset paging. |
 | Include unlisted owned items | `item.inventory` | Some inventory may be invisible. |

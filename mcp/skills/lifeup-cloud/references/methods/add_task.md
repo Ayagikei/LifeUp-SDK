@@ -11,6 +11,12 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 `lifeup://api/add_task?todo=Yoga&frequency=1&deadline=1924992000000&reminder_before_deadline_ms=600000&repeat_end_mode=0&repeat_target_times=3&repeat_end_behavior=1`
 
+`task.auto_rewards` — Set either flag or both to `true` to calculate rewards from the final `importance` and `difficulty`. XP also uses the number of distinct selectable `skills`. Only the amounts are saved. Omit a flag or pass `false` for normal numeric behavior.
+
+For example, with skill 2 available, this saves 70 coins and 390 XP.
+
+`lifeup://api/add_task?todo=Study&importance=4&difficulty=2&skills=2&auto_coin=true&auto_exp=true`
+
 `/info` → `capabilities` — Check the corresponding capabilities first. Older clients may ignore new parameters and still apply other changes.
 
 - Choose only one of `remind_time`, either relative reminder or clearing the reminder. Offsets require the corresponding time. Zero means at that time.
@@ -22,6 +28,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | notes            | Notes               | any text             | Notes      | No       | Defaults to empty               |
 | coin             | Coin reward         | number >= 0         | 10         | No       | Defaults to 0, subject to system limits                   |
 | coin_var         | Coin reward variance| number >= 0          | 1          | No       | Defaults to 0; if >0, random reward between [coin, coin+coin_var] |
+| auto_coin | Calculate coins once | `true`, `false` | true | No | Replaces `coin` and sets `coin_var` to 0. |
+| auto_exp | Calculate XP once | `true`, `false` | true | No | Replaces `exp`. No eligible skills means 0 XP. |
 | exp              | Experience reward   | number >= 0          | 100        | No       | Defaults to 0, subject to system limits                   |
 | skills           | Skill IDs           | array of numbers > 0 | 1          | No       | Supports arrays (e.g., &skills=1&skills=2) |
 | category         | List ID             | number >= 0          | 0          | No       | Defaults to 0 (default list); smart lists not allowed |

@@ -11,6 +11,12 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 `lifeup://api/edit_task?id=1&auto_start=true&clear_reminder=true`
 
+`task.auto_rewards` — Set either flag or both to `true` to calculate rewards from the final `importance` and `difficulty`. XP also uses the number of distinct selectable `skills`. Only the amounts are saved. Omit a flag or pass `false` for normal numeric behavior.
+
+This edit recalculates only coins. Send the flag again on later edits to recalculate.
+
+`lifeup://api/edit_task?id=1&difficulty=3&auto_coin=true`
+
 For monthly or yearly repeats, changing a date updates that day in future cycles. The last day of a month stays at month end.
 
 `/info` → `capabilities` — Check the corresponding capabilities first. Older clients may ignore new parameters and still apply other changes.
@@ -31,6 +37,8 @@ For monthly or yearly repeats, changing a date updates that day in future cycles
 | notes              | Notes                | any text             | Note content| No      |                                |
 | coin               | Coin reward          | number >= 0         | 10        | No       | Coins earned upon completion, subject to system limits    |
 | coin_var           | Coin variance        | number greater than 0 | 1        | No       | Random reward between [coin, coin+coin_var] |
+| auto_coin | Calculate coins once | `true`, `false` | true | No | Replaces `coin` and sets `coin_var` to 0. |
+| auto_exp | Calculate XP once | `true`, `false` | true | No | Replaces `exp`. No eligible skills means 0 XP. |
 | exp                | Experience reward    | number >= 0          | 20        | No       | Experience points earned, subject to system limits        |
 | skills             | Skill IDs            | array of numbers greater than 0 | 1 | No    | Supports arrays (e.g., &skills=1&skills=2) |
 | category           | List ID              | number greater than or equal to 0 | 0 | No  | 0 for default list, smart lists not supported |

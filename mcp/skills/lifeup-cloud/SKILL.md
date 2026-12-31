@@ -24,6 +24,8 @@ For instance, on `edit_task.clear_repeat_end` connections, call `call_api` with 
 
 Send only the fields the user wants to edit. For main tasks, `remind_time=null` leaves the reminder unchanged. Use `clear_reminder=true` only with `edit_task.clear_reminder`. Never send masked achievement values back to the phone. For an idle countdown, a missing session ID is normal. Send `expected_session_id=idle` only when supported and the timer is stopped.
 
+On connections with `task.auto_rewards`, use `auto_coin=true` or `auto_exp=true` on `add_task` / `edit_task` only when asked to recalculate. Only amounts are saved, not the flags. See `help tasks`.
+
 ## Common ops
 
 | Want | Tool |

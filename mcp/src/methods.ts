@@ -116,6 +116,7 @@ export function checkCallCapabilities(
   switch (method) {
     case "edit_task":
     case "add_task": {
+      if (value("auto_coin") === "true" || value("auto_exp") === "true") requireCapability("task.auto_rewards")
       if (has("clear_repeat_end")) requireCapability("edit_task.clear_repeat_end")
       if (has("auto_start")) requireCapability("edit_task.auto_start")
       if (has("clear_background")) requireCapability("edit_task.clear_background")
