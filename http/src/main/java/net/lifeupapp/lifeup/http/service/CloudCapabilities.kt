@@ -17,6 +17,7 @@ private val supportedPhoneCapabilities = setOf(
     "history.search",
     "item.clear_desc",
     "item.inventory",
+    "item.profile_guard",
     "item.purchase_preview",
     "item.relist",
     "item.upload_media",

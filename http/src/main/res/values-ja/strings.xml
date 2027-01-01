@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp は実行中で、データ権限も許可されています</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp は実行中ですが、LifeUp Cloud へのデータ権限が未許可です。上のデータ権限の「設定」をタップしてください。</string>
+    <string name="lifeup_status_check_access">上のデータ読み取り権限の「%1$s」をタップし、LifeUp のデータへのアクセスが許可されているか確認してください。</string>
 
     <string name="lifeup_status_not_running">LifeUp が実行されておらず、システムが起動を許可しませんでした。LifeUp を一度開き、自動起動とバックグラウンド実行を許可してください。</string>
 
     <string name="lifeup_status_not_installed">LifeUp がインストールされていません。先に LifeUp をインストールしてください。</string>
+    <string name="lifeup_status_unavailable">LifeUp のデータ読み取り権限を確認できません。しばらくしてからもう一度お試しください。</string>
 
-    <string name="status_badge_unknown">不明（LifeUp 未実行）</string>
+    <string name="status_badge_unknown">未確認</string>
 
     <string name="floating_window_open">フローティングウィンドウ</string>
     <string name="floating_window_close">フローティングウィンドウを閉じる</string>

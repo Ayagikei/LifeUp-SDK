@@ -76,6 +76,8 @@ From a local clone: `./scripts/install-mcp.sh` (builds MCP and upserts detected 
 
 When `connect` or `/info` is failing or writes time out ambiguously, use MCP **`get_diagnostics`** (optional `{ host, token }`, does not persist session), HTTP **`GET /diagnostics`**, and MCP **`help`** topic **`diagnostics`** — workflow and schema: [`mcp/skills/lifeup-cloud/references/diagnostics.md`](mcp/skills/lifeup-cloud/references/diagnostics.md).
 
+To troubleshoot a failed data read, newer Cloud builds also support `GET /lifeup_status` with the usual API token. Unlike `/diagnostics`, this read contacts the Android provider. `data.status` is `ready`, `check_authorization` (open Cloud’s Permissions panel and check data access), `not_running`, `not_installed`, or `unknown`. A null cursor suggests checking access; it does not prove that permission was denied. HTTP 401 concerns the Cloud token, not LifeUp’s data grant. Older builds may return 404.
+
 - **Cursor / Claude Desktop:** MCP only — `help` reads bundled skills; do not install a second copy.
 - **Claude Code / Pi / custom agents:** copy [`mcp/skills/lifeup-cloud/`](mcp/skills/lifeup-cloud/) or point your skill path at it.
 

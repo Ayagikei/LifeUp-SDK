@@ -10,6 +10,8 @@ Help topic: `query/get-items`
 
 `item.inventory` — `GET /items?inventory=true`, `GET /items/{listId}?inventory=true`. `ownNumber > 0`. Only owned items, including unlisted ones. Also applies to `id` selections.
 
+`item.profile_guard` (preview) — Check `/info` → `capabilities` for this flag before using `query?key=profile` and guarded `use_item` via an authorized ContentProvider.
+
 `GET /items/{listId}` returns `ShopItem[]` in a **category**, not a single item. `listId` is a signed 64-bit category ID; `-1` means all. An invalid path value falls back to all. The normal list excludes unlisted/deleted items (`isDel=0`) and follows the configured shop/category sorting. ID selection can retrieve an item independently of that normal list filter.
 
 ```json

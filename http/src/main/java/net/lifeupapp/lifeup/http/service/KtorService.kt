@@ -498,6 +498,7 @@ object KtorService : LifeUpService {
         installApiTokenValidation(Settings.getInstance(appCtx).apiToken)
 
         routing {
+            registerLifeUpStatusRoute { appCtx.checkLifeUpStatus() }
             registerDiagnosticsRoute(
                 cloudVersion = BuildConfig.VERSION_CODE,
                 cloudVersionName = BuildConfig.VERSION_NAME,

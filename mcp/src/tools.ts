@@ -10,9 +10,14 @@ import { buildLifeUpUrl } from "./lifeup-url.js"
 import { listRequest, presentList, LIST_RESOURCES, SMART_LIST_TYPES, taskQueryConflict, type ListArgs } from "./query.js"
 
 
-function preflight(session: Session, method: string, params: Record<string, unknown>, confirm?: boolean) {
+function preflight(session: Session, method: string, params: Record<string, unknown>, confirm?: boolean, via?: CallVia) {
   assertCallableMethod(method, confirm, params)
-  checkCallCapabilities(method, params, capability => session.requireCapability(capability))
+  checkCallCapabilities(method, params, capability => {
+    if (capability === "item.profile_guard" && via === "launch") {
+      throw new Error("Item profile checks require via=contentprovider.")
+    }
+    session.requireCapability(capability)
+  })
 }
 
 async function mutate(
@@ -22,7 +27,7 @@ async function mutate(
   via: CallVia = "contentprovider",
   confirm?: boolean,
 ) {
-  preflight(session, method, params, confirm)
+  preflight(session, method, params, confirm, via)
   const client = session.requireClient()
   const rows = await client.callApi(method, params, via, session.supports("cloud.batch_results"))
   return text(presentCalls(via, rows))
@@ -344,7 +349,7 @@ export function registerTools(server: McpServer, session: Session): void {
   }, async ({ calls, via, confirm }) => {
     const client = session.requireClient()
     for (const item of calls) {
-      preflight(session, item.method, item.params ?? {}, item.confirm ?? confirm)
+      preflight(session, item.method, item.params ?? {}, item.confirm ?? confirm, via)
     }
     const path = via ?? "contentprovider"
     const urls = calls.map((item) => buildLifeUpUrl(item.method, (item.params ?? {}) as Record<string, LifeUpParamValue>))

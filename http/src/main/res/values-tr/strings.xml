@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp çalışıyor, veri erişimi verildi</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp çalışıyor ancak LifeUp Cloud için veri izni vermedi. Yukarıdaki veri izninde "Yapılandır"a dokunun.</string>
+    <string name="lifeup_status_check_access">LifeUp verilerine erişimi kontrol etmek için yukarıdaki veri izninin yanında “%1$s” düğmesine dokunun.</string>
 
     <string name="lifeup_status_not_running">LifeUp çalışmıyor ve sistem başlatılmasını engelledi. LifeUp uygulamasını bir kez açın, otomatik başlatmaya ve arka plan etkinliğine izin verin.</string>
 
     <string name="lifeup_status_not_installed">LifeUp yüklü değil. Önce LifeUp uygulamasını yükleyin.</string>
+    <string name="lifeup_status_unavailable">LifeUp verilerine erişim izni kontrol edilemedi. Biraz sonra tekrar deneyin.</string>
 
-    <string name="status_badge_unknown">Bilinmiyor (LifeUp çalışmıyor)</string>
+    <string name="status_badge_unknown">Doğrulanmadı</string>
 
     <string name="floating_window_open">Kayan pencere</string>
     <string name="floating_window_close">Kayan pencereyi kapat</string>

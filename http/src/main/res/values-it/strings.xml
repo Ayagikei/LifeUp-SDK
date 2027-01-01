@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp è in esecuzione, accesso ai dati concesso</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp è in esecuzione ma non ha autorizzato LifeUp Cloud. Tocca «Configura» sull\'autorizzazione dati qui sopra.</string>
+    <string name="lifeup_status_check_access">Tocca «%1$s» accanto al permesso sopra per verificare l’accesso ai dati di LifeUp.</string>
 
     <string name="lifeup_status_not_running">LifeUp non è in esecuzione e il sistema ne ha bloccato l\'avvio. Apri LifeUp una volta e consenti l\'avvio automatico e l\'attività in background.</string>
 
     <string name="lifeup_status_not_installed">LifeUp non è installato. Installa prima LifeUp.</string>
+    <string name="lifeup_status_unavailable">Impossibile verificare l’accesso ai dati di LifeUp. Riprova tra poco.</string>
 
-    <string name="status_badge_unknown">Sconosciuto (LifeUp non attivo)</string>
+    <string name="status_badge_unknown">Da verificare</string>
 
     <string name="floating_window_open">Finestra fluttuante</string>
     <string name="floating_window_close">Chiudi finestra fluttuante</string>

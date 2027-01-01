@@ -88,12 +88,13 @@
 
     <string name="lifeup_status_ready">LifeUp est en cours d\'exécution, accès aux données accordé</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp est en cours d\'exécution, mais n\'a pas autorisé LifeUp Cloud. Touchez « Configurer » sur l\'autorisation des données ci-dessus.</string>
+    <string name="lifeup_status_check_access">Touchez « %1$s » près de l’autorisation ci-dessus pour vérifier l’accès aux données de LifeUp.</string>
 
     <string name="lifeup_status_not_running">LifeUp ne fonctionne pas et le système a bloqué son démarrage. Ouvrez LifeUp une fois et autorisez son démarrage automatique et l\'activité en arrière-plan.</string>
 
     <string name="lifeup_status_not_installed">LifeUp n\'est pas installé. Installez d\'abord LifeUp.</string>
+    <string name="lifeup_status_unavailable">Impossible de vérifier l’accès aux données de LifeUp. Réessayez dans un instant.</string>
 
-    <string name="status_badge_unknown">Inconnu (LifeUp arrêté)</string>
+    <string name="status_badge_unknown">À vérifier</string>
 
     <string name="floating_window_open">Fenêtre flottante</string>    <string name="floating_window_close">Fermer la fenêtre flottante</string>    <string name="floating_window_switch">Fenêtre flottante</string>    <string name="floating_window_info_title">À propos de la fenêtre flottante</string>    <string name="floating_window_info_desc">À propos de la fenêtre flottante</string>    <string name="floating_window_desc">Affiche l\'état du serveur et la durée de fonctionnement par-dessus d\'autres applications avec un bouton démarrer/arrêter rapide.\n\nGarder une fenêtre flottante visible peut aussi aider à empêcher le nettoyage agressif en arrière-plan sur certains appareils, bien que les résultats varient selon le système.</string>    <string name="floating_window_permission_required">L\'autorisation de superposition est requise pour afficher la fenêtre flottante.</string>    <string name="floating_window_show_failed">Impossible d\'afficher la fenêtre flottante.</string>    <string name="floating_window_status_running">En cours</string>    <string name="floating_window_status_starting">Démarrage…</string>    <string name="floating_window_status_stopped">Arrêté</string>    <string name="floating_window_status_error">Erreur</string>    <string name="floating_window_action_start">Démarrer le service</string>    <string name="floating_window_action_stop">Arrêter le service</string>    <string name="floating_window_open_app">Ouvrir LifeUp Cloud</string>    <string name="floating_window_port_meta">Port %1$d</string>    <string name="floating_window_error_background_restricted">Ouvrir l\'application pour démarrer</string></resources>

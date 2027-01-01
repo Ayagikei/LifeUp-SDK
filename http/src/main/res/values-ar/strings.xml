@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp قيد التشغيل وتم منح الوصول إلى البيانات</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp قيد التشغيل لكنه لم يمنح LifeUp Cloud إذن البيانات. اضغط «إعداد» في إذن البيانات أعلاه.</string>
+    <string name="lifeup_status_check_access">اضغط على «%1$s» بجانب إذن البيانات أعلاه للتحقق من إمكانية قراءة بيانات LifeUp.</string>
 
     <string name="lifeup_status_not_running">LifeUp لا يعمل وقد منع النظام تشغيله. افتح LifeUp مرة واحدة واسمح بالتشغيل التلقائي والنشاط في الخلفية.</string>
 
     <string name="lifeup_status_not_installed">LifeUp غير مثبّت. ثبّت LifeUp أولاً.</string>
+    <string name="lifeup_status_unavailable">تعذّر التحقق من إذن قراءة بيانات LifeUp. يُرجى المحاولة بعد قليل.</string>
 
-    <string name="status_badge_unknown">غير معروف (LifeUp لا يعمل)</string>
+    <string name="status_badge_unknown">غير مؤكد</string>
 
     <string name="floating_window_open">نافذة عائمة</string>
     <string name="floating_window_close">إغلاق النافذة العائمة</string>

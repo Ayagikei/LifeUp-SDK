@@ -55,6 +55,24 @@ test("legacy connection keeps old calls but rejects unsupported semantics before
   }
 })
 
+test("profile-bound use requires the provider and the phone capability before dispatch", async () => {
+  const legacy = harness([])
+  const phone = harness(["item.profile_guard"])
+  const profile = { method: "query", params: { key: "profile", item_id: 9 } }
+  const use = { method: "use_item", params: {
+    guarded_item_id: 9, expected_profile_id: "p", expected_item_created_at: 123,
+  } }
+  await assert.rejects(legacy.invoke("call_api", profile), /item.profile_guard/)
+  await assert.rejects(legacy.invoke("call_api_batch", { calls: [use] }), /item.profile_guard/)
+  await assert.rejects(phone.invoke("call_api", { ...use, via: "launch" }), /contentprovider/)
+  await assert.rejects(phone.invoke("call_api_batch", { calls: [profile], via: "launch" }), /contentprovider/)
+  assert.equal(phone.requests.length + legacy.requests.length, 0)
+  await phone.invoke("call_api", use)
+  assert.deepEqual(phone.requests[0].body, { urls: [
+    "lifeup://api/use_item?guarded_item_id=9&expected_profile_id=p&expected_item_created_at=123",
+  ] })
+})
+
 test("legacy schedule placeholders do not require new capabilities", () => {
   for (const method of ["add_task", "edit_task"]) {
     for (const remind_time of ["", "null"]) {
@@ -99,6 +117,8 @@ test("new parameters map to the phone capability names", () => {
     ["task_template", { method: "preview" }, "task_template.preview"],
     ["task_template", { method: ["APPLY"] }, "task_template.apply"],
     ["task_template", { method: "update", notes: "" }, "task_template.patch"],
+    ["query", { key: "profile" }, "item.profile_guard"],
+    ["use_item", { guarded_item_id: 2, expected_profile_id: "x", expected_item_created_at: "12" }, "item.profile_guard"],
     ["item", { relist: true }, "item.relist"],
     ["add_item", { icon: "content://net.lifeupapp.lifeup.http.fileprovider/temp_files/a.png" }, "item.upload_media"],
     ["synthesis_formula", { name: "New" }, "synthesis_formula.metadata"],

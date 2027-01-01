@@ -137,6 +137,14 @@ export function checkCallCapabilities(
         "difficulty", "exp", "coin", "coin_var", "frequency", "weekdays")) requireCapability("task_template.patch")
       break
     }
+    case "query":
+      if (value("key") === "profile") requireCapability("item.profile_guard")
+      break
+    case "use_item":
+      if (has("guarded_item_id", "expected_profile_id", "expected_item_created_at")) {
+        requireCapability("item.profile_guard")
+      }
+      break
     case "item":
     case "add_item":
       if (has("relist")) requireCapability("item.relist")

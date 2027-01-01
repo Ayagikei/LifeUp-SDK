@@ -81,10 +81,11 @@
     <string name="lifeup_broadcasts_enable_failed">無法開啟人升廣播</string>
 
     <string name="lifeup_status_ready">《人升》正在運行，已授權讀取資料</string>
-    <string name="lifeup_status_not_authorized">《人升》正在運行，但尚未授權雲人升讀取資料。請點擊上方讀取資料權限的「設定」。</string>
+    <string name="lifeup_status_check_access">請點選上方「讀取人升資料權限」旁的「%1$s」，確認是否已授權。</string>
     <string name="lifeup_status_not_running">《人升》沒有在運行，系統也不允許喚起它。請打開一次《人升》，並允許它的自啟動與背景運行。</string>
     <string name="lifeup_status_not_installed">未偵測到《人升》，請先安裝《人升》。</string>
-    <string name="status_badge_unknown">未知（人升未運行）</string>
+    <string name="lifeup_status_unavailable">暫時無法確認人升資料讀取權限，請稍後重試。</string>
+    <string name="status_badge_unknown">待確認</string>
 
     <string name="floating_window_open">懸浮視窗</string>
     <string name="floating_window_close">關閉懸浮視窗</string>
