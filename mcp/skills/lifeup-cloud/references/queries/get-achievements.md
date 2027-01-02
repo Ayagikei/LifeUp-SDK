@@ -33,6 +33,10 @@ Help topic: `query/get-achievements`
 | `unlockedTime` | integer or null | Unlock Unix time in milliseconds. |
 | `items` | RewardItem[] or null | Complete reward item list; current parser supplies an empty array for absent/malformed item JSON. |
 | `color` | string or null | Custom title color. |
+| `secret`, `secretMasked` | boolean / `null` | `achievement.secret_masked` — `secret=true` + `status=0` → `secretMasked=true`. Locked secrets show `???`, placeholder progress and rewards, and an empty condition list. |
+| `skills` | integer[] / `null` | Reward skill IDs |
+| `autoUseItem`, `writeFeeling` | boolean / `null` | Use items automatically, write a feeling |
+| `unclaimedCount` | integer / `null` | Number of unclaimed rewards |
 
 Reward items use the shared [RewardItem](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=reward-item "help topic query/task-history-models") model.
 
@@ -70,7 +74,7 @@ Returns `AchievementCondition[]` for **achievement** ID `id`. A non-integer ID r
 
 | Field | JSON type | Meaning |
 | --- | --- | --- |
-| `id` | integer or null | Condition ID. |
+| `id` | integer or null | Condition ID. `achievement.condition_ids`. `secretMasked=true` → `[]`. |
 | `type` | integer | Condition code; see below. |
 | `relatedId` | integer | Related task/item/skill identifier according to the condition. |
 | `target` | integer | Target value. |

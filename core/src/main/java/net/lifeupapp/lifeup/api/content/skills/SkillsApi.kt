@@ -11,10 +11,12 @@ import net.lifeupapp.lifeup.api.utils.getStringOrNull
 
 class SkillsApi(private val context: Context) : ContentProviderApi {
 
-    fun listSkills(): Result<List<Skill>> {
+    fun listSkills(): Result<List<Skill>> = listSkillsWithVisibility(includeHidden = false)
+
+    fun listSkillsWithVisibility(includeHidden: Boolean): Result<List<Skill>> {
         val skills = mutableListOf<Skill>()
         try {
-            context.forEachContent(ContentProviderUrl.SKILLS) {
+            context.forEachContent(skillsUri(includeHidden)) {
                 skills.add(it.toSkill())
             }
         } catch (e: Exception) {
@@ -47,6 +49,9 @@ class SkillsApi(private val context: Context) : ContentProviderApi {
         return Result.success(groups)
     }
 }
+
+internal fun skillsUri(includeHidden: Boolean) =
+    ContentProviderUrl.SKILLS + if (includeHidden) "?include_hidden=true" else ""
 
 internal fun Cursor.toSkill(): Skill = Skill.builder {
     setId(getLongOrNull("_ID"))

@@ -16,6 +16,39 @@ class TasksApiParsingTest {
     private val backgroundJson = """{"url":"content://lifeup/bg","alpha":0.75,"enableOutline":false,"useLightRemarkTextColor":true}"""
 
     @Test
+    fun currentTaskEditFieldsKeepFalseAndZeroWithoutInventingHistoryOrLegacyValues() {
+        val cursor = taskCursor(mapOf(
+            "taskType" to 1, "currentCycle" to 3, "isAutoStart" to 0, "startAtDeadline" to 1,
+            "isTeamTask" to 0, "isAffectShopReward" to 1, "enableProportionalSettlement" to 0,
+            "expectedFocusMinutes" to 45, "reminderBeforeStartMillis" to null,
+            "reminderBeforeDeadlineMillis" to 0L, "autoUseItem" to 1, "writeFeelings" to 0,
+        ))
+        val task = cursor.toTask(false, true)
+        assertEquals(1, task.taskType)
+        assertEquals(3, task.currentCycle)
+        assertEquals(false, task.isAutoStart)
+        assertEquals(true, task.startAtDeadline)
+        assertEquals(false, task.isTeamTask)
+        assertEquals(true, task.isAffectShopReward)
+        assertEquals(false, task.enableProportionalSettlement)
+        assertEquals(45, task.expectedFocusMinutes)
+        assertNull(task.reminderBeforeStartMillis)
+        assertEquals(0L, task.reminderBeforeDeadlineMillis)
+        assertEquals(true, task.autoUseItem)
+        assertEquals(false, task.writeFeelings)
+        val http = Json { encodeDefaults = true }
+        val json = http.encodeToString(task)
+        assertTrue(json.contains("\"isAutoStart\":false"))
+        assertTrue(json.contains("\"reminderBeforeDeadlineMillis\":0"))
+        assertFalse(json.contains("reminderBeforeStartMillis"))
+        for (snapshot in listOf(cursor.toTask(true, false), taskCursor(emptyMap()).toTask(false, true))) {
+            assertNull(snapshot.isAutoStart)
+            assertNull(snapshot.reminderBeforeDeadlineMillis)
+            assertFalse(http.encodeToString(snapshot).contains("startAtDeadline"))
+        }
+    }
+
+    @Test
     fun background_isOnlyReadForCurrentTasks() {
         val cursor = taskCursor(mapOf("background" to backgroundJson, "frequency" to 1, "schemeFrequency" to -3))
         val task = cursor.toTask(includeEndTime = false, includeRepeatEndCondition = true)

@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { assertCallableMethod } from "./methods.js"
+import { assertCallableMethod, checkCallCapabilities } from "./methods.js"
 import { DIAGNOSTICS_GUIDANCE, HELP_TOOL_DESCRIPTION, HELP_TOPIC_DESCRIPTION, readHelp } from "./help.js"
 
 import type { Session } from "./session.js"
@@ -10,18 +10,33 @@ import { buildLifeUpUrl } from "./lifeup-url.js"
 import { listRequest, presentList, LIST_RESOURCES, SMART_LIST_TYPES, taskQueryConflict, type ListArgs } from "./query.js"
 
 
+function preflight(session: Session, method: string, params: Record<string, unknown>, confirm?: boolean, via?: CallVia) {
+  assertCallableMethod(method, confirm, params)
+  checkCallCapabilities(method, params, capability => {
+    if (capability === "item.profile_guard" && via === "launch") {
+      throw new Error("Item profile checks require via=contentprovider.")
+    }
+    session.requireCapability(capability)
+  })
+}
+
 async function mutate(
   session: Session,
   method: string,
   params: Record<string, LifeUpParamValue | undefined>,
   via: CallVia = "contentprovider",
+  confirm?: boolean,
 ) {
-  return text(presentCalls(via, await session.requireClient().callApi(method, params, via)))
+  preflight(session, method, params, confirm, via)
+  const client = session.requireClient()
+  const rows = await client.callApi(method, params, via, session.supports("cloud.batch_results"))
+  return text(presentCalls(via, rows))
 }
 
 async function queryList(session: Session, args: ListArgs) {
   const request = listRequest(args)
   const client = session.requireClient()
+  if (request.capability) session.requireCapability(request.capability)
   const raw = await client.get(request.path, request.query)
   return text(presentList(args.resource, raw, args, client.baseUrl))
 }
@@ -46,6 +61,15 @@ const LIST_LIMIT_NOTE = "limit 1-100, default 20"
 
 const listLimitSchema = z.number().int().optional().describe(LIST_LIMIT_NOTE)
 
+const historyFilters = {
+  q: z.string().optional().describe("History search text"),
+  timeRangeStart: z.number().int().optional(),
+  timeRangeEnd: z.number().int().optional(),
+  beforeTime: z.number().int().optional().describe("History cursor: last endTime in ms, paired with beforeId. Overrides offset."),
+  beforeId: z.number().int().optional().describe("History cursor: last task id, paired with beforeTime."),
+  includeRewards: z.boolean().optional().describe("Search rewards too. Requires history q."),
+}
+
 export const listTasksInputSchema = z.object({
   categoryId: z.number().int().optional(),
   smartListType: z.enum(SMART_LIST_TYPES).optional(),
@@ -66,8 +90,10 @@ export const listDataInputSchema = z.object({
   offset: z.number().int().optional(),
   limit: listLimitSchema,
   detail: z.boolean().optional(),
-  timeRangeStart: z.number().int().optional(),
-  timeRangeEnd: z.number().int().optional(),
+  ...historyFilters,
+  includeStart: z.boolean().optional().describe("Include focus records ending exactly at timeRangeStart (statistics or pomodoro_records)"),
+  inventory: z.boolean().optional().describe("items only: owned items, including unlisted stock"),
+  source: z.enum(["custom", "builtin"]).optional().describe("level_defines only: omit for active levels"),
   includeHidden: z.boolean().optional(),
 }).superRefine((value, ctx) => {
   const message = taskQueryConflict(value)
@@ -76,7 +102,7 @@ export const listDataInputSchema = z.object({
 
 export function registerTools(server: McpServer, session: Session): void {
   server.registerTool("status", {
-    description: "Show LifeUp Cloud connection status, including LifeUp and Cloud versions from GET /info",
+    description: "Show LifeUp Cloud connection status, including versions and capabilities from GET /info at connect time.",
     inputSchema: z.object({}),
   }, async () => text(session.status()))
 
@@ -129,7 +155,7 @@ export function registerTools(server: McpServer, session: Session): void {
 
   server.registerTool("list_data", {
     description:
-      "Query LifeUp ContentProvider lists (GET). Compact by default. Also coin_records, inventory_records, exp_records, step_records, level_defines, statistics. smartListType is only for resource=tasks and excludes categoryId. limit 1-100, default 20.",
+      "Query LifeUp ContentProvider lists (GET). Compact by default. Also coin_records, inventory_records, exp_records, step_records, level_defines, statistics. lifeup_status checks live app read access on a connected Cloud 4 server. smartListType is only for resource=tasks and excludes categoryId. limit 1-100, default 20.",
     inputSchema: listDataInputSchema,
   }, async (args) => queryList(session, args as ListArgs))
 
@@ -148,8 +174,9 @@ export function registerTools(server: McpServer, session: Session): void {
   }, async (args) => queryList(session, { resource: "tasks", ...args }))
 
   server.registerTool("list_history", {
-    description: "Task history (server-paged). Query param is gid. limit 1-100, default 20.",
+    description: "Task history. Optional gid. history.search adds q, reward search, time range and paired cursor. limit 1-100, default 20.",
     inputSchema: z.object({
+      ...historyFilters,
       offset: z.number().int().optional(),
       limit: listLimitSchema,
       gid: z.number().int().optional(),
@@ -168,8 +195,9 @@ export function registerTools(server: McpServer, session: Session): void {
   }, async (args) => queryList(session, { resource: "item_categories", ...args }))
 
   server.registerTool("list_items", {
-    description: "List shop items. Use categoryId or ids. Compact by default. limit 1-100, default 20.",
+    description: "List shop items. Use categoryId or ids. inventory=true includes owned unlisted items and excludes unowned items. limit 1-100, default 20.",
     inputSchema: z.object({
+      inventory: z.boolean().optional(),
       categoryId: z.number().int().optional(),
       ids: z.array(z.number().int()).optional(),
       offset: z.number().int().optional(),
@@ -181,6 +209,7 @@ export function registerTools(server: McpServer, session: Session): void {
   server.registerTool("list_skills", {
     description: "List attributes/skills (compact). limit 1-100, default 20.",
     inputSchema: z.object({
+      includeHidden: z.boolean().optional(),
       offset: z.number().int().optional(),
       limit: listLimitSchema,
       detail: z.boolean().optional(),
@@ -223,17 +252,31 @@ export function registerTools(server: McpServer, session: Session): void {
   })
 
   server.registerTool("add_task", {
-    description: "Create a task. Common fields only. Read calls[].data.task_id / task_gid.",
+    description: "Create a task. Common fields only. For other fields use call_api with method=add_task. Read calls[].data.task_id / task_gid.",
 
     inputSchema: z.object({
       todo: z.string(),
       notes: z.string().optional(),
+      importance: z.number().int().optional(),
+      difficulty: z.number().int().optional(),
       coin: z.number().int().optional(),
       exp: z.number().int().optional(),
+      auto_coin: z.boolean().optional().describe("Recalculate coins once; replaces coin and clears variance."),
+      auto_exp: z.boolean().optional().describe("Recalculate XP once from the selected skills and task levels."),
       skills: z.array(z.number().int()).optional(),
       category: z.number().int().optional(),
       frequency: z.number().int().optional(),
       weekdays: z.string().optional(),
+      repeat_target_times: z.number().int().optional(),
+      repeat_end_date: z.number().int().optional(),
+      repeat_end_mode: z.number().int().optional(),
+      repeat_end_behavior: z.number().int().optional(),
+      repeat_end_inclusive: z.boolean().optional(),
+      start_time: z.number().int().optional(),
+      deadline: z.number().int().optional(),
+      remind_time: z.number().int().optional(),
+      reminder_before_start_ms: z.number().int().optional(),
+      reminder_before_deadline_ms: z.number().int().optional(),
       item_id: z.number().int().optional(),
       item_name: z.string().optional(),
     }),
@@ -288,14 +331,12 @@ export function registerTools(server: McpServer, session: Session): void {
       via: z.enum(["contentprovider", "launch"]).optional(),
     }),
   }, async ({ method, params, confirm, via }) => {
-    assertCallableMethod(method, confirm, params)
-
-    return mutate(session, method, (params ?? {}) as Record<string, LifeUpParamValue>, via ?? "contentprovider")
+    return mutate(session, method, params ?? {}, via, confirm)
   })
 
   server.registerTool("call_api_batch", {
     description:
-      "Call several lifeup://api methods in one Cloud request (order preserved). Default via=contentprovider. Any destructive method needs confirm=true on that call or on the batch.",
+      "Call several lifeup://api methods in order. Default via=contentprovider. Check each ok and state. No rollback. Never replay a batch after a timeout. Destructive methods need confirm=true on that call or the batch.",
     inputSchema: z.object({
       calls: z.array(z.object({
         method: z.string(),
@@ -306,13 +347,14 @@ export function registerTools(server: McpServer, session: Session): void {
       confirm: z.boolean().optional(),
     }),
   }, async ({ calls, via, confirm }) => {
+    const client = session.requireClient()
     for (const item of calls) {
-      assertCallableMethod(item.method, item.confirm ?? confirm, item.params)
-
+      preflight(session, item.method, item.params ?? {}, item.confirm ?? confirm, via)
     }
     const path = via ?? "contentprovider"
     const urls = calls.map((item) => buildLifeUpUrl(item.method, (item.params ?? {}) as Record<string, LifeUpParamValue>))
-    return text(presentCalls(path, await session.requireClient().callApis(urls, path)))
+    const detailed = path === "contentprovider" && session.supports("cloud.batch_results")
+    return text(presentCalls(path, await client.callApis(urls, path, detailed)))
   })
 
   server.registerTool("list_events", {

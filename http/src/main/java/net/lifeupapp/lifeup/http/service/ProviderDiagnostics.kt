@@ -272,6 +272,7 @@ private val DIAGNOSTIC_APIS = mapOf(
     "GET /synthesis_categories" to "synthesis.list_categories",
     "GET /synthesis_categories/{id}" to "synthesis.list_category",
     "GET /pomodoro_records" to "pomodoro.list_records",
+    "GET /lifeup_status" to "lifeup.status",
     "GET /coin" to "coin.get",
     "GET /coin_records" to "coin.list_records",
     "GET /inventory_records" to "inventory.list_records",

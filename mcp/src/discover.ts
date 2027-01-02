@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process"
+import { isIPv4, isIPv6 } from "node:net"
 
 export type CloudEndpoint = { host: string; port: number; name: string }
 
@@ -11,14 +12,23 @@ export function parseCloudService(input: {
   if (!name.includes("lifeup_cloud")) return null
   const portText = input.txt?.port
   const port = Number(portText)
-  if (!portText || !Number.isInteger(port) || port <= 0) return null
-  const host = pickIpv4(input.addresses) ?? pickIpv4([input.txt?.ipv4]) ?? input.addresses?.find(Boolean)
+  if (!portText || !Number.isInteger(port) || port <= 0 || port > 65535) return null
+  const host = pickIpv4(input.addresses) ?? pickIpv4([input.txt?.ipv4]) ?? pickIpv6(input.addresses)
   if (!host) return null
   return { host, port, name }
 }
 
 function pickIpv4(addresses?: Array<string | undefined>): string | undefined {
-  return addresses?.find((address) => address != null && /^\d{1,3}(\.\d{1,3}){3}$/.test(address))
+  return addresses?.find((address) => address != null && isIPv4(address))
+}
+
+function pickIpv6(addresses?: Array<string | undefined>): string | undefined {
+  // Link-local IPv6 needs a client-side scope. An unscoped mDNS record cannot provide it.
+  for (const ip of addresses ?? []) {
+    if (!ip || !isIPv6(ip) || ip.includes("%") || /^fe[89ab]/i.test(ip)) continue
+    return new URL(`http://[${ip}]`).hostname
+  }
+  return undefined
 }
 
 function remember(found: Map<string, CloudEndpoint>, endpoint: CloudEndpoint | null): void {
@@ -75,7 +85,7 @@ export async function discoverDnsSd(timeoutMs = 6000): Promise<CloudEndpoint[]> 
     const httpPort = Number(portMatch[1])
     const resolved = await runTimed("dns-sd", ["-G", "v4", hostname], 2500)
     const ipv4 = resolved.match(/\b(\d{1,3}(?:\.\d{1,3}){3})\b/)
-    if (!ipv4 || !Number.isInteger(httpPort) || httpPort <= 0) continue
+    if (!ipv4 || !isIPv4(ipv4[1]) || !Number.isInteger(httpPort) || httpPort <= 0 || httpPort > 65535) continue
     remember(found, { host: ipv4[1], port: httpPort, name })
   }
   return [...found.values()]

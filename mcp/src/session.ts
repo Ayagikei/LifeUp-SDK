@@ -19,6 +19,7 @@ import {
 import { versionAdvice } from "./versions.js"
 
 export type CloudInfo = {
+  capabilities?: string[]
   appVersion?: number
   appVersionName?: string
   apiVersion?: number
@@ -80,36 +81,61 @@ export class Session {
     return this.client
   }
 
+  supports(capability: string): boolean {
+    const capabilities = this.info?.capabilities
+    return Array.isArray(capabilities) && capabilities.includes(capability)
+  }
+
+  requireCapability(capability: string): void {
+    if (!this.supports(capability)) {
+      throw new Error(`Connected /info does not advertise ${capability}. No request sent. Check versions and reconnect.`)
+    }
+  }
+
   async connect(input: { host?: string; token?: string } = {}): Promise<CloudEndpoint> {
     const saved = await loadConfig()
     const endpoint = await this.resolveEndpoint(input.host, saved)
     const token = resolveToken(input, saved, endpoint)
     const client = new LifeUpClient(endpoint.host, endpoint.port, token)
+    let info: CloudInfo
     try {
-      this.info = await client.get<CloudInfo>("/info")
+      info = await client.get<CloudInfo>("/info")
+      await saveConfig({
+        host: endpoint.host,
+        port: endpoint.port,
+        token: tokenToPersist(input, saved, endpoint),
+      })
     } catch (error) {
       this.lastError = error instanceof Error ? error.message : String(error)
       throw error
     }
+    this.eventSub?.close()
+    this.eventSub = undefined
+    this.pushed = []
+    this.eventWs = false
+    this.info = info
     this.client = client
     this.endpoint = endpoint
     this.lastError = undefined
-    await saveConfig({
-      host: endpoint.host,
-      port: endpoint.port,
-      token: tokenToPersist(input, saved, endpoint),
-    })
     return endpoint
   }
 
+  private checkEventClient(client: LifeUpClient): void {
+    if (this.client !== client) throw new Error("Cloud connection changed. Request events again on the current connection.")
+  }
+
   async listEvents(after: number, limit: number) {
-    const page = await this.requireClient().listEvents(after, limit)
+    const client = this.requireClient()
+    const page = await client.listEvents(after, limit)
+    this.checkEventClient(client)
     this.eventWs = page.eventWs
     return page
   }
 
   async setEventSubscription(on: boolean, after: number) {
-    const page = await this.requireClient().listEvents(after, 1)
+    const client = this.requireClient()
+    const page = await client.listEvents(after, 1)
+    this.checkEventClient(client)
     this.eventWs = page.eventWs
     this.eventSub?.close()
     this.eventSub = undefined
@@ -118,10 +144,12 @@ export class Session {
       return { subscribed: false, eventWs: false, error: "Cloud WebSocket event push is off. Use list_events or enable the Cloud setting.", broadcasts: page.broadcasts }
     }
     this.pushed = []
-    this.eventSub = this.requireClient().subscribeEvents(after, (event) => {
+    const subscription = client.subscribeEvents(after, (event) => {
+      if (this.eventSub !== subscription) return
       this.pushed.push(event)
       if (this.pushed.length > 200) this.pushed.shift()
     })
+    this.eventSub = subscription
     return { subscribed: true, eventWs: true, after, latestId: page.latestId, broadcasts: page.broadcasts }
   }
 

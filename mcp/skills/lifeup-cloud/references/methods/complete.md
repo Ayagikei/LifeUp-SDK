@@ -31,7 +31,17 @@ The method of obtaining the id is to open the "Developer Mode" on the "Labs" pag
 | count_force_sum_up       | Force tally of count task rewards  | true or false                                          | true      | No       |                                                                                                    |
 | reward_factor            | Reward factor                      | Floating point number greater than 0                   | 1.1       | No       | Not applicable to count tasks<br/>Reward factor affects the amount of experience and coins (not the quantity of goods) |
 
+`/info` → `capabilities` → `complete.freeze`. When a regular local repeating task reaches its end, `repeat_end_behavior=1` creates and freezes the next occurrence. Zero stops repetition.
+
+`lifeup://api/complete?gid=1&ui=false`
+
+With `ui=false`, synchronous completion returns `id` and `operation=complete`. This includes count tasks that finish, but excludes progress-only updates. If another occurrence is created, the response also includes its `next_task_id` and frozen status `next_frozen`.
+
+Punishment tasks are given up and return `id`, `operation=give_up` and `desc`.
+
 **Notice:**
 
 1. In order to be able to match the task, one of id, gid, and name must be provided.
 2. Timed tasks cannot be completed manually via this API (v1.102.0+).
+
+<br/>

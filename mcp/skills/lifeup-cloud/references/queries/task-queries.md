@@ -10,7 +10,7 @@ Read [common conventions](https://docs.lifeupapp.fun/en/#/guide/api-reference?id
 
 ### GET /tasks and /tasks/{categoryId} :id=get-tasks
 
-Query the current **unfinished** task list, optionally restricted to a category/list. The result is a full array, not a server-paged response. Completed, overdue and given-up records belong to `/history`.
+Query the current **unfinished** task list, optionally restricted to a category/list. The result is a full array, not a server-paged response. Completed, overdue and given-up records belong to `/history`. [`task.edit_fields`](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=task-fields "help topic query/task-history-models")
 
 | Parameter | Location | Type | Required | Default / behavior |
 | --- | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ GET http://{host:port}/tasks/1
 
 ### GET /smart_lists/{type}/tasks :id=get-smart-list-tasks
 
-Query **unfinished** tasks for the daily, weekly, or monthly smart list using App date/week/month rules. Smart lists do not need to be enabled in the App, and callers do not need a smart-list category ID. The response is the same flat `Task[]` as [GET /tasks](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=get-tasks "help topic query/task-queries"); each record keeps its original normal-list `categoryId`. This route is read-only: it does not create, enable, or restore smart-list categories or change list preferences; App week-start, date, and frozen-task rules are unchanged.
+Query **unfinished** tasks for the daily, weekly, or monthly smart list using App date/week/month rules. Smart lists do not need to be enabled in the App, and callers do not need a smart-list category ID. The response is the same flat `Task[]` as [GET /tasks](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=get-tasks "help topic query/task-queries"); each record keeps its original normal-list `categoryId`. This route is read-only: it does not create, enable, or restore smart-list categories or change list preferences; App week-start, date, and frozen-task rules are unchanged. [`task.edit_fields`](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=task-fields "help topic query/task-history-models")
 
 | Parameter | Location | Type | Required | Default / behavior |
 | --- | --- | --- | --- | --- |
@@ -76,19 +76,25 @@ SDK: `TasksApi.listSmartListTasks(SmartListType.DAILY)` (also `WEEKLY`, `MONTHLY
 
 ### GET /history :id=get-history
 
-Query visible ended task records, including completed, overdue and given-up tasks. Deleted history is excluded.
+Query visible ended task records, including completed, overdue and given-up tasks. Deleted history is excluded. `history.search` → `q`, `include_rewards`, `time_range_start`, `time_range_end`, `before_time`, `before_id`.
 
 | Parameter | Location | Type | Required | Default / behavior |
 | --- | --- | --- | --- | --- |
 | `offset` | Query | integer | No | `0`; zero-based number of records to skip. |
 | `limit` | Query | integer | No | `100`; request a positive page size, preferably `1..100`. |
 | `gid` | Query | integer | No | No group filter; if present, selects that task group across cycles. |
+| `q` | Query | string | No | Search task names, notes and subtasks. Leading and trailing spaces are ignored. |
+| `include_rewards` | Query | boolean | No | `false`. Also search reward skill and item names when `q` is nonempty. |
+| `time_range_start`, `time_range_end` | Query | int64 | No | `start <= end`. Filter by end time in Unix milliseconds. Either bound is optional and both are inclusive. |
+| `before_time`, `before_id` | Query | int64 | No | `endTime`, `id`. Pass both values from the last row to fetch the next page. That row is excluded and `offset` is ignored. |
 
-The HTTP parser falls back to `0` / `100` for unparseable `offset` / `limit`, and drops an unparseable `gid`. This route does not clamp parsed numbers. Validate non-negative offsets and positive limits yourself. `time_range_start` / `time_range_end` are **not supported**; supplying them does not filter history.
+`history.search` — Noninteger times or cursor values and incomplete cursor pairs return HTTP 400. Data can change between pages. Deduplicate by `id`. `offset` → `0`, `limit` → `100`, `gid` → `null`.
 
 ```text
 GET http://{host:port}/history?offset=0&limit=100
 GET http://{host:port}/history?offset=0&limit=100&gid=10
+GET http://{host:port}/history?q=Read&include_rewards=true&time_range_start=1792022400000&time_range_end=1792108799999&limit=20
+GET http://{host:port}/history?q=Read&include_rewards=true&time_range_start=1792022400000&time_range_end=1792108799999&limit=20&before_time=1792072800000&before_id=100
 ```
 
 **Response:** `HttpResponse<HistoryRecord[]>`, using the [Task/History wire fields](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=task-fields "help topic query/task-history-models"). `HistoryRecord` is a documentation name for the history view of the SDK's `Task` model. `repeatEndCondition` is `null` in this view; `countProgress` may be present. The saved `endTime` is interpreted with `status`.
@@ -110,7 +116,7 @@ GET http://{host:port}/history?offset=0&limit=100&gid=10
 }
 ```
 
-**Ordering:** saved end date descending, newest first. There is no documented tie-breaker for equal end dates. Pagination is not a snapshot; avoid editing the data while collecting a report, and deduplicate records by `id` when combining pages.
+`history.search` — `endTime DESC, id DESC`. `before_time` + `before_id` → `(endTime, id) < (before_time, before_id)`.
 
 **Pagination and empty results:** use the [shared paging procedure](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=pagination "help topic query/pagination"). A successful empty array means no visible records matched this page/group, including when `offset` is past the end. It does not certify that no activity ever occurred: deleted records are excluded, and there is no completeness flag. If any request fails, report unavailable/incomplete data instead of zero tasks. [Common errors](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=response-errors "help topic query/response-errors") apply.
 

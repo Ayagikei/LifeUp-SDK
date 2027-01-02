@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Add or edit custom achievements and achievement subcategories
 
+`error_code=save_failed` — LifeUp could not update or delete the achievement.
+
 **Examples:**
 
 - Create an achievement: [lifeup://api/achievement?name=Collector&desc=Collect 100 items&category_id=1](lifeup://api/achievement?name=Collector&desc=Collect 100 items&category_id=1)
@@ -14,9 +16,21 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
   - You may need to replace `category_id` with your actual available achievement list id to test this example
   - The decoded content of `conditions_json` is `[{"type":7,"target":1000000}]`
 - Edit existing achievement: [lifeup://api/achievement?edit_id=1&name=New Achievement Name&exp=100](lifeup://api/achievement?edit_id=1&name=New Achievement Name&exp=100)
-- Set an emoji icon: `call_api` `achievement` `icon_uri=🏆` (param is `icon_uri`, not `icon`)
 
 #### 1. Achievement Parameters
+
+`/info` → `capabilities` → `achievement.condition_ids` / `achievement.secret_masked`
+
+Submit the full condition list on edit. Unique IDs from this achievement preserve progress for unchanged definitions. Changed conditions and rows without IDs start at zero. Omit the list to keep it or send an empty array to clear it.
+
+- `/achievement_conditions/1` → `_ID` → `id`
+- `condition_ids=true` + `conditions_json` → `[{"id":12,"type":7,"target":1000000}]`
+- `id ≤ 0` / `id ∉ /achievement_conditions/1` → `invalid_parameter`
+
+`/achievements/{categoryId}` → `secret`, `secretMasked`, `color`, `skills`, `exp`, `coin`, `coinVariable`, `items`, `autoUseItem`, `writeFeeling`, `unclaimedCount`. Locked secrets hide content and rewards and return no conditions. For a locked secret, only saving the literal name `???` requires `manage_secret=true`. The flag does not reveal the original values.
+
+- `secretMasked=1` → `name="???"`, `progress=0`, `items=[]`, `unclaimedCount=0`
+- `secretMasked=1` + `name=???` → `secret_achievement_masked`
 
 | Parameter      | Meaning           | Values               | Example   | Required | Notes                           |
 | ------------- | ----------------- | -------------------- | --------- | -------- | ------------------------------- |
@@ -31,6 +45,7 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | unlock_time   | Unlock time       | timestamp (milliseconds) | 1640995200000 | No | Only effective when already unlocked |
 | delete        | Delete flag       | true or false        | false     | No       |                                |
 | secret        | Hidden achievement| true or false        | false     | No       |                                |
+| manage_secret | Edit masked content | true / false | true | No | `secret_achievement_masked` |
 | write_feeling | Record feelings   | true or false        | false     | No       |                                |
 | color         | Title color       | color string         | #66CCFF   | No       | # must be escaped as %23        |
 | auto_use_item | Auto use item     | true or false        | false     | No       |                                |
@@ -39,8 +54,9 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | item_id       | Item ID           | number greater than 0 | 1        | No*      | One of item_id or item_name required |
 | item_name     | Item name         | any text             | Treasure  | No*      | One of item_id or item_name required |
 | item_amount   | Item quantity     | [1, 99]             | 1         | No       | Defaults to 1                   |
-| items         | Item rewards JSON | JSON text            | [{"item_id":1,"amount":2}] | No | `help` `item_structures` § Item Reward |
-| conditions_json| Unlock conditions JSON | JSON text      | [{"type":10,"related_id":1,"target":5}] | No | Use snake_case `related_id` (not query's `relatedId`) when required; see § Unlock Conditions below |
+| items         | Item rewards JSON | JSON text            | [{"item_id":1,"amount":2}] | No | Set multiple item rewards, see format below |
+| conditions_json| Unlock conditions JSON | JSON text      | [{"type":7,"target":1000000}] | No | Set unlock conditions, see format below |
+| condition_ids | Edit by condition ID | true / false | true | No | `conditions_json` |
 | coin         | Coin reward       | [0, 999999]      | 10         | No       | Amount of coins earned when unlocking the achievement |
 | coin_var     | Coin reward variation | integer              | 5          | No       | Variation range for coin rewards |
 | coin_set_type| How to set coin value | One of:<br/>absolute<br/>relative | absolute | No | absolute - directly set coin to value<br/>relative - add/subtract from original coin value |
@@ -56,10 +72,9 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 | Parameter     | Meaning           | Values               | Example   | Required | Notes                           |
 | ------------ | ----------------- | -------------------- | --------- | -------- | ------------------------------- |
-| is_subcategory | Must be true | true | true | Yes | Required to create/edit a subcategory |
 | is_collapsed | Collapse status   | true or false        | false     | No       | Only applies to subcategories   |
 
-Subcategories reject `icon_uri` (including emoji) with `unsupported_parameter`. Editing a subcategory without `is_subcategory=true` returns `is_subcategory_required`, not a missing `edit_id`.
+Subcategories reject `icon_uri` (including emoji) with `unsupported_parameter`. Editing a subcategory without `is_subcategory=true` returns `is_subcategory_required`.
 **Response:**
 
 | Field  | Type    | Description      | Example | Notes                    |
@@ -105,25 +120,27 @@ Subcategories reject `icon_uri` (including emoji) with `unsupported_parameter`. 
 
 ##### Unlock Conditions (conditions_json)
 
+Type `10` counts purchases of a specific item. Type `520` counts distinct tasks completed in a day. Type `524` counts all completions that day.
+
 ```json
 [
     {
-        "type": 7,           // Condition type (refer to table above)
-        "related_id": null,  // Related ID (required for some types)
-        "target": 1000000    // Target value
+        "type": 7,
+        "related_id": null,
+        "target": 1000000
     },
     {
-        "type": 10,          // Example: Purchase specific item
-        "related_id": 1,     // Item ID
-        "target": 5          // Purchase 5 times
+        "type": 10,
+        "related_id": 1,
+        "target": 5
     },
     {
-        "type": 520,         // Complete N distinct tasks daily
+        "type": 520,
         "related_id": null,
         "target": 5
     },
     {
-        "type": 524,         // Complete N task completions daily
+        "type": 524,
         "related_id": null,
         "target": 10
     }
@@ -135,8 +152,8 @@ Subcategories reject `icon_uri` (including emoji) with `unsupported_parameter`. 
 ```json
 [
     {
-        "item_id": 1,    // Item ID
-        "amount": 2      // Quantity
+        "item_id": 1,
+        "amount": 2
     },
     {
         "item_id": 2,
@@ -146,3 +163,5 @@ Subcategories reject `icon_uri` (including emoji) with `unsupported_parameter`. 
 ```
 
 <br/>
+
+Set an emoji with `icon_uri=🏆`. In `conditions_json` use `related_id` even if reads return `relatedId`.

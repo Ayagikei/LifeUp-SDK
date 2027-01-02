@@ -1,8 +1,8 @@
 # API index
 
 Catalog only. Do **not** read every method file.
-Need params? `help` with `topic` = the method name (e.g. `add_task`).
-Wiki may lag: https://docs.lifeupapp.fun/en/#/guide/api
+Open `help` with the method name for parameters. For `query` use `method/query`.
+Check `status.info.capabilities` before using new parameters.
 
 | method | purpose |
 | --- | --- |
@@ -17,7 +17,7 @@ Wiki may lag: https://docs.lifeupapp.fun/en/#/guide/api
 | `unfreeze` | Trigger task unfreeze. |
 | `delete_task` | Delete a task. |
 | `edit_task` | Edit content and properties of an existing task |
-| `task_template` | CRUD for task templates. |
+| `task_template` | Manage task templates, preview a task or create one from a template. |
 | `history_operation` | Operate on completed/abandoned/expired tasks |
 | `shop_settings` | shop_settings |
 | `goto` | Jump to a page in `LifeUp` |
@@ -30,11 +30,10 @@ Wiki may lag: https://docs.lifeupapp.fun/en/#/guide/api
 | `withdraw` | Withdrawals will be checked for legality (whether the ATM balance is sufficient). |
 | `pomodoro_timer` | Control the real Pomodoro countdown or count-up timer in LifeUp. This API starts |
 | `add_pomodoro` | Add tomato timing record |
-| `edit_pomodoro` | Edit an existing Pomodoro timing record or add a new record if a valid `edit_item_id` is provided. |
+| `edit_pomodoro` | Only existing records can be edited. Missing records return `entity_not_found`. Omitted times and task links remain unchanged. |
 | `unlock_condition` | Unlock achievement condition: requires an external API call to unlock |
 | `complete_achievement` | Complete a manual achievement and claim its reward, or claim the reward of an already unlocked automatic achievement. Same behavior as tapping the complete checkbox / claim-reward button in the app. |
 | `step` | Set the number of steps on the specified date, for example, it can be used to enter the number of steps with a wristband + automation tool. And can be used to modify historical records. |
-| `level_define` | Read or replace the XP level curve |
 | `edit_exp` | This API can batch set the current experience values for attributes. It can directly set a specific experience value or a particular level. |
 | `feeling` | It is used to create or update records of feelings. |
 | `tomato` | Adjust the number of tomatoes (increase, decrease, or set to a specific amount) |
@@ -43,10 +42,11 @@ Wiki may lag: https://docs.lifeupapp.fun/en/#/guide/api
 | `synthesis_formula` | Create, modify, or delete synthesis formulas |
 | `subtask` | Create or edit subtasks |
 | `category` | Add or edit categories (task lists, achievement lists, shop lists, synthesis lists) |
-| `export_backup` | Create a backup file and return its URI (Content Provider calls only) |
+| `export_backup` | Content Provider only. Each export creates a separate ZIP and grants read access to the actual caller. `callingPackage` cannot redirect access. Copy the file promptly. |
 | `subtask_operation` | Complete, undo completion, or delete subtasks |
 | `achievement` | Add or edit custom achievements and achievement subcategories |
 | `skill` | Create or edit custom skills (attributes) |
+| `level_define` | Preview, switch or replace level rules |
 | `skill_group` | Create, edit, delete, or reorder skill groups. The sort API also supports mixed ordering of groups and skills. |
 | `app_settings` | Adjust app interface settings |
 | `query` | query parameters |
@@ -55,4 +55,3 @@ Wiki may lag: https://docs.lifeupapp.fun/en/#/guide/api
 | `random` | A simple random interface that can trigger one of multiple APIs at random. |
 | `confirm_dialog` | A pop-up selection window pops up. You can customize the title, text, positive button, and negative button. Other interfaces can also be called when the button is clicked. |
 | `placeholder` | placeholder |
-

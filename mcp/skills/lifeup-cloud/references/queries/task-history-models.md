@@ -12,7 +12,7 @@ The SDK uses one serialized `Task` class for two views. Here, `Task` names the `
 
 ### Task / HistoryRecord fields :id=task-fields
 
-All fields below appear in the current HTTP object. Missing provider values are often converted into the listed fallbacks; a fallback does not prove that the source data contained that value.
+`Task` / `HistoryRecord`
 
 | Field | JSON type | Meaning / fallback |
 | --- | --- | --- |
@@ -46,6 +46,18 @@ All fields below appear in the current HTTP object. Missing provider values are 
 | `countProgress` | `TaskCountProgress` or `null` | Count-progress snapshot when available; can appear in both views. |
 | `repeatEndCondition` | `TaskRepeatEndCondition` or `null` | Repetition end rule in `/tasks`; always `null` in `/history`. |
 | `background` | `TaskBackground` or omitted | **v1.109.6+**, **`/tasks` only**. Per-task custom background (not global/historical). Omitted when not exported; absence does not prove the App has no background (older provider or export limits). `/history` never includes this key. |
+
+`/tasks`, `/tasks/{categoryId}`, `/smart_lists/{type}/tasks` — `task.edit_fields`, `task.relative_reminder`. These edit fields are optional. Preserve existing values if absent.
+
+| Field | JSON type | Meaning / fallback |
+| --- | --- | --- |
+| `taskType` | integer | `0`–`4` → Normal, count, penalty, API, timed |
+| `startAtDeadline` | boolean | `task.edit_fields` — Start on the due date. The start time is recalculated when the due date changes. |
+| `currentCycle`, `isAutoStart`, `isTeamTask` | integer, boolean, boolean | Current cycle, automatic start, team task |
+| `isAffectShopReward`, `enableProportionalSettlement` | boolean | `taskType=1` — Count affects item rewards, proportional settlement |
+| `expectedFocusMinutes` | integer | `taskType=4` — Expected focus minutes |
+| `reminderBeforeStartMillis`, `reminderBeforeDeadlineMillis` | integer | Reminder lead times before start and deadline in milliseconds |
+| `autoUseItem`, `writeFeelings` | boolean | Use items automatically, write a feeling |
 
 > [!NOTE]
 > **v1.109.6+ optional fields:** on older serializers, `effects` may be JSON `null` (unavailable) versus `[]` (no effects). `background` and `schemeFrequency` are omitted entirely when not exported; a missing `background` key does not prove the task has no background in the App. `/history` is unchanged and does not gain `background` or `schemeFrequency`.

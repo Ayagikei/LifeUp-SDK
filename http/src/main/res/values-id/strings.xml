@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp berjalan, akses data diberikan</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp berjalan tetapi belum mengizinkan LifeUp Cloud. Ketuk "Konfigurasi" pada izin data di atas.</string>
+    <string name="lifeup_status_check_access">Ketuk “%1$s” di samping izin di atas untuk memeriksa akses ke data LifeUp.</string>
 
     <string name="lifeup_status_not_running">LifeUp tidak berjalan dan sistem memblokir peluncurannya. Buka LifeUp sekali, lalu izinkan mulai otomatis dan aktivitas latar belakang.</string>
 
     <string name="lifeup_status_not_installed">LifeUp belum terpasang. Pasang LifeUp terlebih dahulu.</string>
+    <string name="lifeup_status_unavailable">Akses ke data LifeUp belum dapat diperiksa. Coba lagi sebentar lagi.</string>
 
-    <string name="status_badge_unknown">Tidak diketahui (LifeUp tidak berjalan)</string>
+    <string name="status_badge_unknown">Belum dikonfirmasi</string>
 
     <string name="floating_window_open">Jendela mengambang</string>
     <string name="floating_window_close">Tutup jendela mengambang</string>

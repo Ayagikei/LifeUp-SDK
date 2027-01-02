@@ -10,9 +10,17 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 - Complete or claim the achievement with id 1: [lifeup://api/complete_achievement?id=1](lifeup://api/complete_achievement?id=1)
 
+`/info` → `capabilities` → `achievement.claim_only` → `lifeup://api/complete_achievement?id=1&claim_only=true`
+
+To claim without unlocking, use `claim_only=true` only if the phone explicitly advertises this capability. Otherwise skip the call. Older versions may unlock the achievement.
+
+> [!WARNING]
+> `error_code=claim_unconfirmed` — The claim could not be saved. Rewards may already have been issued. Check them first and do not retry automatically.
+
 | Parameter | Meaning        | Type                  | Example | Required | Notes |
 | --------- | -------------- | --------------------- | ------- | -------- | ----- |
 | id        | achievement id | number greater than 0 | 1       | yes      |       |
+| claim_only | Claim only | true / false | true | No | Never unlocks. Returns zero when locked or nothing is pending. Omit for the default behavior below. |
 
 **Return value:**
 
@@ -20,6 +28,7 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | ------ | ------ | ----------- | ------- | ----- |
 | id     | number | achievement ID | 1 | |
 | status | number | status after the call | 2 | `0` locked · `1` unlocked, reward unclaimed · `2` unlocked, reward claimed |
+| claimedCount | number | Rewards actually claimed | 0 | ≥ 0 |
 
 **Notes:**
 

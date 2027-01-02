@@ -7,6 +7,8 @@ Cloud advertises NSD/mDNS:
 - TXT `port` is the HTTP port (SRV now advertises the same port; TXT `ipv4` is a hint)
 - default HTTP port `13276`
 
+Prefer a resolved IPv4 address, then an IPv4 hint. If only a usable IPv6 record is present, use brackets for the host and port, for example `[fd00::31]:13276`. An unscoped link-local address cannot select a network interface. Supply a reachable address manually if discovery has no usable result.
+
 Connect order:
 
 1. `host` argument (`host:port` or URL)

@@ -9,7 +9,25 @@ data class Info(
     val apiVersion: Int,
     val cloudVersion: Int = 0,
     val cloudVersionName: String = "",
+    val capabilities: List<String> = emptyList(),
 ) {
+    // Keep the original JVM constructor, copy and copy$default for precompiled clients.
+    constructor(
+        appVersion: Int, appVersionName: String, apiVersion: Int, cloudVersion: Int = 0,
+        cloudVersionName: String = "",
+    ) : this(
+        appVersion, appVersionName, apiVersion, cloudVersion, cloudVersionName, capabilities = emptyList(),
+    )
+
+    @JvmName("copy")
+    fun copyLegacy(
+        appVersion: Int = this.appVersion, appVersionName: String = this.appVersionName,
+        apiVersion: Int = this.apiVersion, cloudVersion: Int = this.cloudVersion,
+        cloudVersionName: String = this.cloudVersionName,
+    ): Info = copy(
+        appVersion, appVersionName, apiVersion, cloudVersion, cloudVersionName,
+    )
+
     class Builder {
         private var appVersion: Int = 0
         private var appVersionName: String = ""

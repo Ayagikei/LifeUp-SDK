@@ -6,7 +6,7 @@ Help topic: `query/get-skills`
 
 ## Skills and skill groups :id=get-skills
 
-`GET /skills` returns `Skill[]`, with no parameters or pagination. Hidden/deleted skills are excluded and stored order is used. **v1.109.6+** also exposes `groupId` and `status` from the provider; older providers omit those columns and HTTP returns `null` (unknown, not `0`).
+`GET /skills` → `Skill[]`. `skill.include_hidden` — `GET /skills?include_hidden=true`. Visible skills in saved order by default, without pagination. Hidden skills can include built-in skills hidden by older versions. Deleted custom skills stay excluded. `groupId`, `status` (1.109.6+).
 
 ```json
 {"code":200,"message":"success","data":[{"id":1,"name":"Strength","desc":"","icon":"","order":0,"color":-65536,"exp":150,"level":2,"untilNextLevelExp":50,"currentLevelExp":50,"type":1}]}

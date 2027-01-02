@@ -13,13 +13,22 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
   - Here, the outputItems are `[{"item_id": 295, "amount": 1}]`
 - Delete formula: [lifeup://api/synthesis_formula?id=1&delete=true](lifeup://api/synthesis_formula?id=1&delete=true)
 
+`/info` → `capabilities` → `synthesis_formula.metadata`
+
+Edit the list, ingredients, products and quantities as in the app. Optional API text does not affect crafting quantities. Supported versions keep omitted fields and clear text only on an explicit empty string. Older versions need both arrays and may clear existing text.
+
+- `lifeup://api/synthesis_formula?id=1&category=2`
+- `inputItems` / `input_items`, `outputItems` / `output_items` → `[{"itemId":1,"itemCount":2}]` = `[{"item_id":1,"amount":2}]`
+
 | Parameter   | Meaning        | Values                | Example                        | Required | Notes                          |
 | ----------- | -------------- | -------------------- | ------------------------------ | -------- | ------------------------------ |
 | id          | Formula ID     | number greater than 0 | 1                             | No       | Required for modify or delete  |
 | delete      | Delete flag    | true or false        | true                          | No       | Used only for deletion         |
-| inputItems  | Input items    | JSON array | [{"item_id":1,"amount":2}]     | Yes      | `help` `item_structures` § Item Reward |
-| outputItems | Output items   | JSON array | [{"item_id":3,"amount":1}]     | Yes      | Same shape as `inputItems` |
+| inputItems | Input items | Item array, see below | [{"item_id":1,"amount":2}] | No* | Required only on creation |
+| outputItems | Output items | Item array, see below | [{"item_id":3,"amount":1}] | No* | Required only on creation |
 | category    | Category ID    | number greater than 0 | 1                             | No       | Defaults to common category    |
+| name | Formula name | any text | Tea | No | `name=` |
+| desc | Formula description | any text | 🍵 | No | `desc=` |
 
 !> inputItems and outputItems are JSON arrays where each item contains item_id and amount fields. All item IDs must exist and amounts must be greater than 0
 
@@ -39,3 +48,5 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | 1    | Failed         | Operation failed  |
 
 <br/>
+
+Use the list, ingredients and products. Send both arrays on older connections. Only deletion needs `confirm=true`.

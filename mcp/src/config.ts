@@ -1,4 +1,5 @@
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
+import { isIPv6 } from "node:net"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import type { CloudEndpoint } from "./discover.js"
@@ -14,7 +15,8 @@ export function configPath(): string {
 }
 
 export function parseHostInput(input: string): CloudEndpoint {
-  const trimmed = input.trim()
+  const value = input.trim()
+  const trimmed = isIPv6(value) ? `[${value}]` : value
   const withScheme = trimmed.includes("://") ? trimmed : `http://${trimmed}`
   const url = new URL(withScheme)
   const port = url.port ? Number(url.port) : 13276

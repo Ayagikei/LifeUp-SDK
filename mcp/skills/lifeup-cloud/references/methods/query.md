@@ -6,17 +6,38 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** query parameters
 
+`error_code=provider_only` — `query?key=profile` requires an authorized ContentProvider caller.
+
 **Example:** - Query the current number of coins: [lifeup://api/query?key=coin](lifeup://api/query?key=coin)
+- Query broadcast events switch: [lifeup://api/query?key=broadcast](lifeup://api/query?key=broadcast) → `{enabled}`
 
 | Parameter   | Meaning              | Type                                                         | Example | Required                                    | Notes                                                        |
 | ----------- | -------------------- | ------------------------------------------------------------ | ------- | ------------------------------------------- | ------------------------------------------------------------ |
-| key         | type of query        | coin / atm / item / item_id_list / tomato / task / achievement / credit_limit / punishment / broadcast | coin    | yes | `punishment` returns `{exp_factor, coin_factor}`; `broadcast` returns `{enabled}` |
+| key         | type of query        | Only one of the following values:<br/>coin<br/>atm<br/>item<br/>item_id_list<br/>tomato<br/>task<br/>broadcast<br/>achievement<br/>credit_limit<br/>punishment<br/>capabilities<br/>profile | coin    | yes                                         | coin - current amount of coins<br/>atm - current ATM balance<br/>item - Item information for the specified `itemId`<br/>item_id_list - List of item IDs specified by `categoryI...
+| achievement_id | Achievement ID | integer | 12 | Only for `key=achievement` | > 0 |
 | item_id     | the id of the item   | a number greater than 0                                      | 1       | When the key is `item`, it must be provided |                                                              |
 | category_id | the Shop category id | Number greater than or equal to 0                            | 0       | no*                                         | Required only when the key is `item_id_list`, representing the ID of the list to be queried. |
 | task_id / taskId | Task ID          | Number greater than 0                                        | 1       | When key is `task`, one of three* is required | Queried task ID |
 | task_gid / taskGid / task_group_id / taskGroupId | Task group ID | Number greater than 0 | 1 | When key is `task`, one of three* is required | Queried task group ID |
 | task_name / taskName | Task name      | Any text                                                     | Study   | When key is `task`, one of three* is required | Fuzzy-matched task name |
 | withSubTasks | Include sub-tasks   | true or false                                                | true    | No                                          | Available only when key is `task`; defaults to true |
+
+An authorized ContentProvider caller can use `lifeup://api/query?key=capabilities` to read phone features. The `capabilities` extra is a JSON array encoded as text. For Cloud requests use `/info`, which accounts for the bridge.
+
+With authorized ContentProvider access, `lifeup://api/query?key=profile` returns `profile_id`, the UUID of the current save. Optionally pass a positive `item_id` to also get `item_name` and `item_created_at` (milliseconds since the Unix epoch) when available.
+
+`lifeup://api/query?key=achievement&achievement_id=12`
+
+- `achievement_id`, `name`, `desc`, `progress`, `status`, `unlocked_time`, `color`, `secret`, `secretMasked`, `unclaimedCount`, `exp`, `coin`, `coinVariable`, `items` (JSON array as text). A locked secret achievement has `secretMasked=true`. Never write its placeholders back.
+- Only when visible — `skills` (JSON array as text), `autoUseItem`, `writeFeeling`.
+- `key=credit_limit` → `value`. `key=punishment` → `exp_factor`, `coin_factor`.
+
+**`key=task` (ContentProvider)** — Authorized task queries also return the following editing fields. Treat missing optional values as unknown.
+
+- `taskType`, `currentCycle`, `isAutoStart`, `startAtDeadline`, `isTeamTask`, `isFrozen`, `importance`, `difficulty`, `autoUseItem`, `writeFeelings`.
+- `countProgressCurrent`, `countProgressTarget`, `isAffectShopReward`, `enableProportionalSettlement`, `expectedFocusMinutes`.
+- `reminderBeforeStartMillis`, `reminderBeforeDeadlineMillis`.
+- `repeatEndMode` (`COUNT`, `DATE`), `repeatEndBehavior` (`TERMINATE`, `FREEZE`), `repeatEndTargetCycleCount`, `repeatEndDateMillis`, `repeatEndInclusive`.
 
 **Return Value:**
 
@@ -44,10 +65,10 @@ When querying an item:
 | disable_purchase | Whether to disable purchase     | true or false | true | yes |       |
 | purchase_limit   | Restriction rules               | JSON text | [{"limitType":0,"limitNumber":5}] | yes | Current restriction list |
 | limit_scope      | Restriction scope               | purchase / use / both | use | yes | Returned as API text value |
-| title_color_string | Title color | color string | #66CCFF | no | Empty when using the default color |
-| action_text | Use-button text | any text | rest | no | |
-| unlist | Hidden from shop | true or false | false | yes | |
-| disable_use | Use disabled | true or false | false | yes | |
+| title_color_string | Title color | string | #66CCFF | yes |  |
+| action_text | Use button text | string | "" | yes |  |
+| unlist | Unlisted | boolean | false | yes |  |
+| disable_use | Use disabled | boolean | false | yes |  |
 
 When querying item_id_list:
 
@@ -88,7 +109,7 @@ When querying task (v1.101.0+):
 | categoryId  | Category ID                  | number      | -       | no       | May be empty                    |
 | order       | Order                        | number      | -       | yes      | -                               |
 | name_extended | Extended name              | text        | -       | yes      | Same as name                    |
-| subTasks    | Sub-task list                | JSON text   | -       | yes      | See **Sub-tasks** below |
+| subTasks    | Sub-task list                | JSON text   | -       | yes      | JSON array format, see below    |
 
 **Sub-tasks (subTasks) field description:**
 
@@ -106,6 +127,32 @@ The `subTasks` field is a JSON array, each element contains the following fields
 - `order`: Order
 - `autoUseItem`: Whether to automatically use item
 
+> [!NOTE]
+> The tables above describe **URL Scheme Activity** `query` and **broadcast extras**. They do **not** include `effects` or `background`, to avoid leaking local image URLs. Authorized Content Provider reads, Cloud, and MCP with `detail=true` are covered below.
+
+### Authorized reads: `effects` and task background :id=authorized-read-effects-background
+
+Requires App **v1.109.6+** and updated Cloud/SDK.
+
+| Read path | Item `effects` | Task `background` |
+| --------- | -------------- | ------------------- |
+| Authorized Content Provider (`query` with `key=item` / `key=task`) | JSON string `[{type,info}]`, same shape as `item` writes | JSON string `{"url","alpha","enableOutline","useLightRemarkTextColor"}`; **per-task custom background only** (not global/history) |
+| Cloud `GET /items`, `GET /tasks` `data` entries | Structured array/object (not a nested string) | Same |
+| Missing / `null` | **Unavailable** (old client or not exported), not an empty list | Missing/not exported: read **unavailable** (older provider or export limits)—**not** proof the App has no task background |
+| `[]` (effects only) | No use effects | — |
+
+**Icons and background URLs**
+
+- Local `content://` URIs: display via Cloud `GET /files/{encodeURIComponent(uri)}`; remote `https://` links may be shown directly.
+- When Cloud auth is enabled, send `Authorization` **only to Cloud**, never to third-party image hosts; display links omit the token and are **not** write parameters for `item` / `edit_task`.
+- MCP with `detail=true` returns `effects`, `background`, plus display-only **`iconUrl` / `backgroundUrl`**; compact lists omit them. Full HTTP fields: `help query-index`.
+
+- URLs in effect `info` and some background reads may include private query parameters; do not share them or auto-fetch them in untrusted contexts.
+**Also on authorized reads (v1.109.6+):** `schemeFrequency` on `query` `key=task` and `/tasks` — recurrence for writes (Ebbinghaus `-3`; legacy `frequency` may still read `1`).
+
+**Edit/write notes:** reward writes accept `amount` where reads use `itemCount`. Editing tasks, subtasks, or achievements rejects non-existent item IDs and invalid condition/skill sets; explicit empty arrays clear those collections. Count-type targets require a **positive** `target_times`.
+
+
 <br/>
 
-On authorized ContentProvider `query` calls (v1.109.6+), `key=item` may include `effects` and `key=task` may include `background` as JSON strings, not broadcast extras. Missing means unavailable. `schemeFrequency` is the value for edits, including `-3` for Ebbinghaus. See `help` `query` for image display and privacy.
+Use `help method/query` for this API and `help query` for listing resources.

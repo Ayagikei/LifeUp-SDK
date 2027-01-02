@@ -93,13 +93,14 @@
 
     <string name="lifeup_status_ready">《人升》正在运行，已授权读取数据</string>
 
-    <string name="lifeup_status_not_authorized">《人升》正在运行，但还没有授权云人升读取数据。请点击上方读取数据权限的“配置”。</string>
+    <string name="lifeup_status_check_access">请点击上方「读取人升数据权限」旁的「%1$s」，检查是否已授权。</string>
 
     <string name="lifeup_status_not_running">《人升》没有在运行，系统也没有允许拉起它。请打开一次《人升》，并允许它的自启动和后台运行。</string>
 
     <string name="lifeup_status_not_installed">未检测到《人升》，请先安装《人升》。</string>
+    <string name="lifeup_status_unavailable">暂时无法确认人升数据读取权限，请稍后重试。</string>
 
-    <string name="status_badge_unknown">未知（人升未运行）</string>
+    <string name="status_badge_unknown">待确认</string>
 
     <string name="floating_window_open">悬浮窗</string>
     <string name="floating_window_close">关闭悬浮窗</string>

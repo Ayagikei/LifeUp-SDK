@@ -4,7 +4,8 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import net.lifeupapp.lifeup.http.base.appCtx
-import net.lifeupapp.lifeup.http.utils.getIpAddressInLocalNetwork
+import net.lifeupapp.lifeup.http.utils.getIpAddressListInLocalNetwork
+import net.lifeupapp.lifeup.http.utils.ipv4Hint
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -52,7 +53,7 @@ class MDnsService {
                 serviceType = "_lifeup._tcp"
                 setPort(port)
                 setAttribute("port", port.toString())
-                getIpAddressInLocalNetwork()?.let { setAttribute("ipv4", it) }
+                ipv4Hint(getIpAddressListInLocalNetwork())?.let { setAttribute("ipv4", it) }
             }
             manager.registerService(
                 serviceInfo,

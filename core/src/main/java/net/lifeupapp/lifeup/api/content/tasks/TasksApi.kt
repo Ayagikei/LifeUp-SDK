@@ -91,17 +91,29 @@ class TasksApi(private val context: Context) : ContentProviderApi {
         offset: Int = 0,
         limit: Int = 100,
         filterGid: Long? = null
+    ): Result<List<Task>> = searchHistory(offset, limit, filterGid, q = null)
+
+    /**
+     * Inclusive completion-time bounds in epoch milliseconds. For a subsequent page, pass
+     * the last row's endTime and id together. The exclusive cursor takes precedence over offset.
+     */
+    fun searchHistory(
+        offset: Int = 0,
+        limit: Int = 100,
+        filterGid: Long? = null,
+        q: String?,
+        timeRangeStart: Long? = null,
+        timeRangeEnd: Long? = null,
+        beforeTime: Long? = null,
+        beforeId: Long? = null,
+        includeRewards: Boolean = false
     ): Result<List<Task>> {
         val tasks = mutableListOf<Task>()
         try {
+            val params = historyParameters(offset, limit, filterGid, q, timeRangeStart, timeRangeEnd,
+                beforeTime, beforeId, includeRewards)
             val uri = Uri.parse(ContentProviderUrl.HISTORY).buildUpon()
-                .appendQueryParameter("offset", offset.toString())
-                .appendQueryParameter("limit", limit.toString())
-                .apply {
-                    if (filterGid != null) {
-                        appendQueryParameter("gid", filterGid.toString())
-                    }
-                }
+                .apply { params.forEach { (key, value) -> appendQueryParameter(key, value) } }
                 .build()
 
             context.forEachContent(uri.toString()) {
@@ -113,6 +125,27 @@ class TasksApi(private val context: Context) : ContentProviderApi {
 
         return Result.success(tasks)
     }
+}
+
+internal fun historyParameters(
+    offset: Int, limit: Int, filterGid: Long?, q: String?, timeRangeStart: Long?, timeRangeEnd: Long?,
+    beforeTime: Long?, beforeId: Long?, includeRewards: Boolean
+): Map<String, String> = buildMap {
+    require((beforeTime == null) == (beforeId == null)) { "before_time and before_id must be paired" }
+    require(timeRangeStart == null || timeRangeEnd == null || timeRangeStart <= timeRangeEnd) {
+        "time_range_start must not exceed time_range_end"
+    }
+    put("offset", if (beforeTime == null) offset.toString() else "0")
+    put("limit", limit.toString())
+    filterGid?.let { put("gid", it.toString()) }
+    q?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        put("q", it)
+        if (includeRewards) put("include_rewards", "true")
+    }
+    timeRangeStart?.let { put("time_range_start", it.toString()) }
+    timeRangeEnd?.let { put("time_range_end", it.toString()) }
+    beforeTime?.let { put("before_time", it.toString()) }
+    beforeId?.let { put("before_id", it.toString()) }
 }
 
 internal fun tasksContentUri(categoryId: Long?, withSubTasks: Boolean): String {
@@ -198,7 +231,7 @@ internal fun Cursor.toTask(includeEndTime: Boolean, includeRepeatEndCondition: B
     val importance = getIntOrNull("importance")
     val difficulty = getIntOrNull("difficulty")
     val isFrozen = getBooleanOrNull("isFrozen")
-    return Task.builder {
+    val task = Task.builder {
         setId(id)
         setGid(gid)
         setName(name ?: "ERROR: name is null")
@@ -232,6 +265,21 @@ internal fun Cursor.toTask(includeEndTime: Boolean, includeRepeatEndCondition: B
             setSchemeFrequency(getIntOrNull("schemeFrequency"))
         }
     }
+    if (includeEndTime) return task
+    return task.copy(
+        taskType = getIntOrNull("taskType"),
+        currentCycle = getIntOrNull("currentCycle"),
+        isAutoStart = getBooleanOrNull("isAutoStart"),
+        startAtDeadline = getBooleanOrNull("startAtDeadline"),
+        isTeamTask = getBooleanOrNull("isTeamTask"),
+        isAffectShopReward = getBooleanOrNull("isAffectShopReward"),
+        enableProportionalSettlement = getBooleanOrNull("enableProportionalSettlement"),
+        expectedFocusMinutes = getIntOrNull("expectedFocusMinutes"),
+        reminderBeforeStartMillis = getLongOrNull("reminderBeforeStartMillis"),
+        reminderBeforeDeadlineMillis = getLongOrNull("reminderBeforeDeadlineMillis"),
+        autoUseItem = getBooleanOrNull("autoUseItem"),
+        writeFeelings = getBooleanOrNull("writeFeelings"),
+    )
 }
 
 private fun parseBackground(raw: String): TaskBackground? = runCatching {

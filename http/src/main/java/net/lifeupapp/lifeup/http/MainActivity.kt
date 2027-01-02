@@ -50,16 +50,19 @@ import net.lifeupapp.lifeup.api.Val.DOCUMENT_LINK_CN_HANT
 import net.lifeupapp.lifeup.api.Val.DOCUMENT_LINK_MCP
 import net.lifeupapp.lifeup.api.Val.DOCUMENT_LINK_MCP_CN
 import net.lifeupapp.lifeup.api.Val.DOCUMENT_LINK_MCP_HANT
-import net.lifeupapp.lifeup.api.content.info.InfoApi
 import net.lifeupapp.lifeup.http.databinding.ActivityMainBinding
 import net.lifeupapp.lifeup.http.databinding.ItemConfigBinding
 import net.lifeupapp.lifeup.http.qrcode.BarcodeScanningActivity
+import net.lifeupapp.lifeup.http.qrcode.handleDesktopPairing
 import net.lifeupapp.lifeup.http.service.ConnectStatusManager
 import net.lifeupapp.lifeup.http.service.BroadcastGate
 import net.lifeupapp.lifeup.http.service.KtorService
 import net.lifeupapp.lifeup.http.service.LifeUpService
+import net.lifeupapp.lifeup.http.service.LifeUpStatus
+import net.lifeupapp.lifeup.http.service.checkLifeUpStatus
 import net.lifeupapp.lifeup.http.utils.CloudControl
 import net.lifeupapp.lifeup.http.utils.getIpAddressListInLocalNetwork
+import net.lifeupapp.lifeup.http.utils.hostAndPort
 import net.lifeupapp.lifeup.http.ui.FloatingWindowController
 import net.lifeupapp.lifeup.http.ui.showIpAddressCopyDialog
 import net.lifeupapp.lifeup.http.utils.setHtmlText
@@ -83,10 +86,10 @@ class MainActivity : AppCompatActivity() {
     private val resultLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
-                val myData: Intent? = result.data
-                myData?.getStringExtra(BarcodeScanningActivity.SCAN_RESULT)?.let {
-                    Log.i("MainActivity", "scan result: $it")
-                    LifeUpApi.startApiActivity(this, it)
+                result.data?.getStringExtra(BarcodeScanningActivity.SCAN_RESULT)?.let { code ->
+                    if (!handleDesktopPairing(this, code)) {
+                        LifeUpApi.startApiActivity(this, code)
+                    }
                 }
             }
         }
@@ -258,8 +261,10 @@ class MainActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) {
                             binding.tvStatusLifeup.text = when (status) {
                                 LifeUpStatus.READY -> "✅ ${getString(R.string.lifeup_status_ready)}"
-                                LifeUpStatus.NOT_AUTHORIZED -> "❌ ${getString(R.string.lifeup_status_not_authorized)}"
+                                LifeUpStatus.CHECK_AUTHORIZATION ->
+                                    "⚠️ ${getString(R.string.lifeup_status_check_access, getString(R.string.btn_config))}"
                                 LifeUpStatus.NOT_RUNNING -> "⚠️ ${getString(R.string.lifeup_status_not_running)}"
+                                LifeUpStatus.UNKNOWN -> "⚠️ ${getString(R.string.lifeup_status_unavailable)}"
                                 LifeUpStatus.NOT_INSTALLED -> "❌ ${getString(R.string.lifeup_status_not_installed)}"
                             }
                             lifeupStatus = status
@@ -513,9 +518,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateLocalIpAddress() {
-        localIpAddresses = getIpAddressListInLocalNetwork().distinct()
+        localIpAddresses = getIpAddressListInLocalNetwork()
         val localIpAddress = localIpAddresses.joinToString("\n") {
-            "$it:${KtorService.port.value}"
+            hostAndPort(it, KtorService.port.value)
         }
         if (localIpAddress.isNotBlank()) {
             binding.tvStatusServerIp.text =
@@ -554,14 +559,14 @@ class MainActivity : AppCompatActivity() {
         when (lifeupStatus) {
             // Unknown until the first background check finishes.
             null -> Unit
-            LifeUpStatus.READY, LifeUpStatus.NOT_AUTHORIZED -> renderPermissionRow(
+            LifeUpStatus.READY -> renderPermissionRow(
                 binding.includeContentProviderPermission,
                 hasLifeupAccess,
                 R.string.status_badge_granted,
                 R.string.status_badge_missing,
                 hideButtonWhenReady = true,
             )
-            // LifeUp must be running (or installed) before authorization can be checked.
+            LifeUpStatus.CHECK_AUTHORIZATION, LifeUpStatus.UNKNOWN,
             LifeUpStatus.NOT_RUNNING, LifeUpStatus.NOT_INSTALLED -> {
                 val row = binding.includeContentProviderPermission
                 row.tvBadge.isVisible = true
@@ -614,32 +619,6 @@ class MainActivity : AppCompatActivity() {
     private fun batteryPermissionReady(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
             powerManager.isIgnoringBatteryOptimizations(packageName)
-
-    /**
-     * Distinguishes why LifeUp data is unavailable. Must run off the main thread.
-     *
-     * - The provider client cannot be acquired when LifeUp is not running and the
-     *   system (e.g. vendor auto-start control) refuses to start it.
-     * - Once acquired, LifeUp returns a null cursor to callers it has not authorized.
-     */
-    private fun checkLifeUpStatus(): LifeUpStatus {
-        val installed = runCatching {
-            packageManager.getPackageInfo(Val.LIFEUP_PACKAGE_NAME, 0)
-        }.isSuccess
-        if (!installed) return LifeUpStatus.NOT_INSTALLED
-
-        val client = runCatching {
-            contentResolver.acquireUnstableContentProviderClient(LIFEUP_PROVIDER_AUTHORITY)
-        }.getOrNull() ?: return LifeUpStatus.NOT_RUNNING
-        try {
-            val info = LifeUpApi.getContentProviderApi<InfoApi>().getInfo().getOrNull()
-            return if ((info?.appVersion ?: 0) > 0) LifeUpStatus.READY else LifeUpStatus.NOT_AUTHORIZED
-        } finally {
-            // close() needs API 24; release() works on every supported version.
-            @Suppress("DEPRECATION")
-            client.release()
-        }
-    }
 
     private fun validateAndSaveWakeLockDuration() {
         val input = binding.wakeLockDurationInput.text.toString()
@@ -849,7 +828,3 @@ class MainActivity : AppCompatActivity() {
     }
 
 }
-
-private const val LIFEUP_PROVIDER_AUTHORITY = "net.sarasarasa.lifeup.provider.api"
-
-private enum class LifeUpStatus { READY, NOT_AUTHORIZED, NOT_RUNNING, NOT_INSTALLED }

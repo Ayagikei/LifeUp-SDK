@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp запущен, доступ к данным выдан</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp запущен, но не разрешил доступ LifeUp Cloud. Нажмите «Настроить» у разрешения на данные выше.</string>
+    <string name="lifeup_status_check_access">Нажмите «%1$s» рядом с разрешением выше, чтобы проверить доступ к данным LifeUp.</string>
 
     <string name="lifeup_status_not_running">LifeUp не запущен, и система запретила его запуск. Откройте LifeUp один раз и разрешите автозапуск и фоновую работу.</string>
 
     <string name="lifeup_status_not_installed">LifeUp не установлен. Сначала установите LifeUp.</string>
+    <string name="lifeup_status_unavailable">Не удалось проверить доступ к данным LifeUp. Повторите попытку чуть позже.</string>
 
-    <string name="status_badge_unknown">Неизвестно (LifeUp не запущен)</string>
+    <string name="status_badge_unknown">Не подтверждено</string>
 
     <string name="floating_window_open">Плавающее окно</string>
     <string name="floating_window_close">Закрыть плавающее окно</string>

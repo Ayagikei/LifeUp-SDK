@@ -11,6 +11,8 @@ Document anchor `http-query-reference` is this file (`query-index`), not `query/
 
 # HTTP API reference :id=http-query-reference
 
+**2027-01-02 / LifeUp 1.109.7 / Cloud 4.0.0** — Development branch. Check `/info` first. Older Cloud `3.0.8` retains its original behavior.
+
 Use this reference for LifeUp Cloud request parameters and complete HTTP response models. For installation, authorization and connection steps, start with [LifeUp Cloud](https://docs.lifeupapp.fun/en/#/guide/api_cloud). Newer journal endpoints require LifeUp **1.106.0+** and LifeUp Cloud **3.0.0+**; use `/info` to identify installed versions. This reference describes current source contracts, not proof of a particular release's availability.
 
 `effects`, `background`, `schemeFrequency`: **LifeUp 1.109.6+ / Cloud 3.0.8+**. `iconUrl`, `backgroundUrl`: **@lifeup/mcp 0.1.8+** (`detail=true`).

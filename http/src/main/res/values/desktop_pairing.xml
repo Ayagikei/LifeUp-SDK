@@ -1,0 +1,10 @@
+<resources>
+    <string name="pair_title">Share connection details?</string>
+    <string name="pair_question">The computer at %1$s will receive the local address and service port of this phone. Only approve a code shown on your own computer. This does not share your access token or change permissions.</string>
+    <string name="pair_allow">Allow once</string>
+    <string name="pair_deny">Decline</string>
+    <string name="pair_start_service">Start the LifeUp Cloud service, then scan the desktop code again.</string>
+    <string name="pair_invalid">This is not a valid desktop pairing code. Generate a new one on your computer.</string>
+    <string name="pair_failed">Could not reach the computer. Check the Wi-Fi network and scan a new code.</string>
+    <string name="pair_sent">Connection details sent. Finish connecting on the computer.</string>
+</resources>

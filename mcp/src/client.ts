@@ -39,6 +39,8 @@ export type EventsPage = {
 export type CallUrlResult = {
   url: string
   result: unknown
+  index?: number
+  state?: "returned" | "failed" | "unknown" | "skipped"
 }
 
 export class LifeUpHttpError extends Error {
@@ -331,17 +333,25 @@ export class LifeUpClient {
     method: string,
     params: Record<string, LifeUpParamValue | undefined> = {},
     via: CallVia = "contentprovider",
+    requireReceipt = false,
   ): Promise<CallUrlResult[]> {
-    return this.callApis([buildLifeUpUrl(method, params)], via)
+    const url = buildLifeUpUrl(method, params)
+    const rows = await this.callApis([url], via)
+    // Keep the single-call wire format. A missing provider reply cannot confirm a write.
+    if (requireReceipt && via === "contentprovider" &&
+      (rows.length !== 1 || rows[0]?.url !== url || rows[0].result == null)) {
+      return [{ url, index: 0, state: "unknown", result: null }]
+    }
+    return rows
   }
 
-  async callApis(urls: string[], via: CallVia = "contentprovider"): Promise<CallUrlResult[]> {
+  async callApis(urls: string[], via: CallVia = "contentprovider", detailed = false): Promise<CallUrlResult[]> {
 
     const path = via === "launch" ? "/api" : "/api/contentprovider"
     const response = await this.send(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: { ...this.headers(), "Content-Type": "application/json" },
-      body: JSON.stringify({ urls }),
+      body: JSON.stringify(detailed && via === "contentprovider" ? { urls, detailed: true } : { urls }),
     })
     try {
       const body = await response.text()
@@ -350,6 +360,15 @@ export class LifeUpClient {
         return urls.map((url) => ({ url, result: null }))
       }
       const envelope = decodeEnvelope<CallUrlResult[]>(response.status, body, "POST")
+      if (detailed) {
+        const rows = envelope.data ?? []
+        return urls.map((url, index) => {
+          const row = rows[index]
+          if (row?.index === index && row.url === url && row.state) return row
+          // An incomplete response cannot confirm even a normally void operation.
+          return { url, index, state: "unknown", result: null }
+        })
+      }
       return envelope.data ?? []
     } finally {
       response.finish()

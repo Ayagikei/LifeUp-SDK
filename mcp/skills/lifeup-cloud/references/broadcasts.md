@@ -25,7 +25,7 @@ MCP cannot receive Android broadcasts itself.
 
 `subscribe_events` `{ after }` opens `ws://host:port/events?after=&token=`. Fails with a clear error if `eventWs` is false. `list_events` still works at the same time.
 
-`subscribe_events` `{ on: false }` closes the socket.
+`subscribe_events` `{ on: false }` closes the socket. A successful `connect` retires the prior subscription and clears its buffered events. Subscribe again on the new connection. If the phone restarts, reopen the stream from a fresh cursor and reload the affected data. Treat notifications as invalidations, not write receipts.
 
 ## Event names
 

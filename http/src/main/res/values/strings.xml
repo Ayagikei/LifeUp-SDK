@@ -95,13 +95,14 @@
 
     <string name="lifeup_status_ready">LifeUp is running and data access is granted</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp is running but has not authorized LifeUp Cloud. Tap “Configure” on the data permission above.</string>
+    <string name="lifeup_status_check_access">Check LifeUp data access. Tap “%1$s” next to the data permission above.</string>
 
     <string name="lifeup_status_not_running">LifeUp is not running and the system blocked starting it. Open LifeUp once, and allow its auto-start and background activity.</string>
 
     <string name="lifeup_status_not_installed">LifeUp is not installed. Install LifeUp first.</string>
+    <string name="lifeup_status_unavailable">Unable to check LifeUp data access. Try again shortly.</string>
 
-    <string name="status_badge_unknown">Unknown (LifeUp not running)</string>
+    <string name="status_badge_unknown">Unconfirmed</string>
 
     <string name="floating_window_open">Floating window</string>
     <string name="floating_window_close">Close floating window</string>

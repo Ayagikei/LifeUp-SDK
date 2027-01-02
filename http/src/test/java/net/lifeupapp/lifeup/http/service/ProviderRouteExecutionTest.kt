@@ -44,6 +44,23 @@ import java.util.concurrent.atomic.AtomicReference
 
 class ProviderRouteExecutionTest {
 
+    @Test
+    fun profileGuardIsOptInAndPreservesTheReceipt() {
+        assertTrue("item.profile_guard" !in cloudCapabilities(emptyList()))
+        assertTrue("item.profile_guard" in cloudCapabilities(listOf("item.profile_guard")))
+        val url = "lifeup://api/use_item?guarded_item_id=9&expected_profile_id=p&expected_item_created_at=123"
+        val receipt = JsonObject(mapOf(
+            "api_result" to JsonPrimitive(true), "result" to JsonPrimitive(0),
+            "profile_id" to JsonPrimitive("p"), "item_created_at" to JsonPrimitive(123L)
+        ))
+        val row = contentProviderPostResults(null, url) {
+            assertEquals(url, it)
+            receipt
+        }.data!!.single()
+        assertEquals(url, row.url)
+        assertEquals(receipt, row.result)
+    }
+
     @Test(timeout = 15_000)
     fun infoRoute_successIsNotCached() {
         val logs = Collections.synchronizedList(mutableListOf<String>())

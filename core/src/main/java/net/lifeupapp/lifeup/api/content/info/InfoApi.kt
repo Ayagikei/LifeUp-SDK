@@ -1,6 +1,8 @@
 package net.lifeupapp.lifeup.api.content.info
 
 import android.content.Context
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import net.lifeupapp.lifeup.api.content.ContentProviderApi
 import net.lifeupapp.lifeup.api.content.ContentProviderUrl
 import net.lifeupapp.lifeup.api.content.forEachContent
@@ -21,7 +23,7 @@ class InfoApi(private val context: Context) : ContentProviderApi {
                         setAppVersion(appVersion ?: 0)
                         setAppVersionName(appVersionName ?: "")
                         setApiVersion(apiVersion ?: 0)
-                    }
+                    }.copy(capabilities = parseCapabilities(it.getStringOrNull("capabilities")))
                 )
             }
         } catch (e: Exception) {
@@ -29,5 +31,14 @@ class InfoApi(private val context: Context) : ContentProviderApi {
         }
 
         return Result.failure(IllegalAccessException())
+    }
+}
+
+internal fun parseCapabilities(value: String?): List<String> {
+    if (value.isNullOrBlank()) return emptyList()
+    return try {
+        Json.decodeFromString<List<String>>(value).filter(String::isNotBlank).distinct()
+    } catch (_: SerializationException) {
+        emptyList()
     }
 }

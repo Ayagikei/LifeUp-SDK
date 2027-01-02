@@ -2,7 +2,6 @@
 
 package net.lifeupapp.lifeup.http.service
 
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -12,9 +11,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.EntityTagVersion
-import io.ktor.http.content.PartData
-import io.ktor.http.content.forEachPart
-import io.ktor.http.content.streamProvider
 import io.ktor.http.content.versions
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.call
@@ -27,7 +23,6 @@ import io.ktor.server.plugins.callloging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.statuspages.StatusPages
-import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
@@ -38,16 +33,9 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
-import io.ktor.server.websocket.webSocket
 import io.ktor.utils.io.writeFully
-import io.ktor.websocket.CloseReason
-import io.ktor.websocket.Frame
-import io.ktor.websocket.close
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.isActive
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +58,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import net.lifeupapp.lifeup.api.LifeUpApi
-import net.lifeupapp.lifeup.api.Val
 import net.lifeupapp.lifeup.api.content.achievements.AchievementApi
 import net.lifeupapp.lifeup.api.content.data.DataApi
 import net.lifeupapp.lifeup.api.content.feelings.FeelingsApi
@@ -95,13 +82,12 @@ import net.lifeupapp.lifeup.http.base.appCtx
 import net.lifeupapp.lifeup.http.utils.Settings
 import net.lifeupapp.lifeup.http.utils.WakeLockManager
 import net.lifeupapp.lifeup.http.utils.getIpAddressInLocalNetwork
-import net.lifeupapp.lifeup.http.utils.getUriForFile
+import net.lifeupapp.lifeup.http.utils.hostAndPort
 import net.lifeupapp.lifeup.http.vo.HttpResponse
 import net.lifeupapp.lifeup.http.vo.RawQueryVo
 import net.lifeupapp.lifeup.http.vo.wrapAsResponse
 import org.json.JSONException
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream
 import java.util.logging.Level
@@ -122,7 +108,7 @@ internal fun nextAutoRetryPort(currentPort: Int): Int {
 }
 
 internal fun buildServerBaseUrl(host: String, port: Int): String {
-    return "http://$host:$port"
+    return "http://${hostAndPort(host, port)}"
 }
 
 internal fun parseSmartListType(raw: String?): SmartListType {
@@ -136,6 +122,8 @@ internal fun includeSubTasks(raw: String?): Boolean {
 }
 
 internal fun NettyApplicationEngine.Configuration.configureCloudNetty() {
+    // Legacy clients encode a Scheme URL inside the GET query. Long CJK notes can exceed 4 KiB twice encoded.
+    maxInitialLineLength = 64 * 1024
     requestReadTimeoutSeconds = 90
     responseWriteTimeoutSeconds = 30
     tcpKeepAlive = true
@@ -510,6 +498,7 @@ object KtorService : LifeUpService {
         installApiTokenValidation(Settings.getInstance(appCtx).apiToken)
 
         routing {
+            registerLifeUpStatusRoute { appCtx.checkLifeUpStatus() }
             registerDiagnosticsRoute(
                 cloudVersion = BuildConfig.VERSION_CODE,
                 cloudVersionName = BuildConfig.VERSION_NAME,
@@ -569,7 +558,7 @@ object KtorService : LifeUpService {
             }
 
             registerLaunchApiGet { url ->
-                logger.info("Got url: $url")
+
                 LifeUpApi.startApiActivity(appCtx, url)
             }
 
@@ -583,9 +572,9 @@ object KtorService : LifeUpService {
             post<RawQueryVo>("/api") { body ->
                 val response = withContext(Dispatchers.IO) {
                     catchProviderFailure {
-                        logger.info("Got url: ${body.url}")
+
                         body.urls?.forEach { url ->
-                            logger.info("Got url: $url")
+
                             LifeUpApi.startApiActivity(appCtx, url)
                         }
                         body.url?.let { url -> LifeUpApi.startApiActivity(appCtx, url) }
@@ -607,37 +596,7 @@ object KtorService : LifeUpService {
                 appCtx.contentResolver.openInputStream(Uri.parse(param))?.let { OpenedFile(it) }
             }
 
-            post("/files/upload") {
-                val multipart = call.receiveMultipart()
-                val uploadedFiles = mutableListOf<Uri>()
-
-                multipart.forEachPart { part ->
-                    when (part) {
-                        is PartData.FileItem -> {
-                            val fileName = part.originalFileName
-                                ?: "uploaded_image_${System.currentTimeMillis()}.jpg"
-                            withContext(Dispatchers.IO) {
-                                val fileBytes = part.streamProvider().use { it.readBytes() }
-                                val tempFile = File(appCtx.externalCacheDir, fileName)
-                                tempFile.writeBytes(fileBytes)
-
-                                // Use FileProvider so external apps can read the exported file safely.
-                                val contentUri = tempFile.getUriForFile()
-                                uploadedFiles.add(contentUri)
-                            }
-                        }
-
-                        else -> {}
-                    }
-                    part.dispose()
-                }
-
-                if (uploadedFiles.isNotEmpty()) {
-                    call.respond(HttpResponse.success(uploadedFiles.map { it.toString() }))
-                } else {
-                    call.respond(HttpResponse.error<List<String>>("No files received"))
-                }
-            }
+            registerUploadRoutes()
 
             registerTaskListRoutes { categoryId, withSubTasks ->
                 LifeUpApi.getContentProviderApi<TasksApi>().listTasks(categoryId, withSubTasks)
@@ -650,10 +609,23 @@ object KtorService : LifeUpService {
                 get {
                     val offset = call.request.queryParameters["offset"]?.toIntOrNull() ?: 0
                     val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 100
-                    val filterGid = call.request.queryParameters["gid"]?.toLongOrNull()
+                    val params = call.request.queryParameters
+                    val filterGid = params["gid"]?.toLongOrNull()
+                    val fields = listOf("time_range_start", "time_range_end", "before_time", "before_id")
+                    if (fields.any { key -> params[key]?.let { it.toLongOrNull() == null } == true } ||
+                        (params["before_time"] == null) != (params["before_id"] == null)
+                    ) {
+                        call.respond(HttpStatusCode.BadRequest, HttpResponse.error<String>("Invalid history range or cursor", 400))
+                        return@get
+                    }
                     call.respondProviderResult("GET /history", {
                         LifeUpApi.getContentProviderApi<TasksApi>()
-                            .listHistory(offset, limit, filterGid)
+                            .searchHistory(
+                                offset, limit, filterGid, params["q"],
+                                params["time_range_start"]?.toLong(), params["time_range_end"]?.toLong(),
+                                params["before_time"]?.toLong(), params["before_id"]?.toLong(),
+                                params["include_rewards"].toBoolean()
+                            )
                     }) {
                         call.respondResource(it.wrapAsResponse())
                     }
@@ -663,11 +635,13 @@ object KtorService : LifeUpService {
             route("/items") {
                 get {
                     val ids = call.parameters.getAll("id")?.mapNotNull { it.toLongOrNull() }
+                    val inventory = call.request.queryParameters["inventory"].toBoolean()
                     call.respondProviderResult("GET /items", {
                         if (ids != null) {
                             LifeUpApi.getContentProviderApi<ItemsApi>().listItemsByIds(ids)
+                                .map { items -> if (inventory) items.filter { it.ownNumber > 0 } else items }
                         } else {
-                            LifeUpApi.getContentProviderApi<ItemsApi>().listItems(null)
+                            LifeUpApi.getContentProviderApi<ItemsApi>().listItemsByScope(null, inventory)
                         }
                     }) {
                         call.respondResource(it.wrapAsResponse())
@@ -677,7 +651,9 @@ object KtorService : LifeUpService {
                     get {
                         val listId = call.parameters["listId"]?.toLongOrNull()
                         call.respondProviderResult("GET /items/{listId}", {
-                            LifeUpApi.getContentProviderApi<ItemsApi>().listItems(listId)
+                            LifeUpApi.getContentProviderApi<ItemsApi>().listItemsByScope(
+                                listId, call.request.queryParameters["inventory"].toBoolean()
+                            )
                         }) {
                             call.respondResource(it.wrapAsResponse())
                         }
@@ -725,6 +701,7 @@ object KtorService : LifeUpService {
                         info.copy(
                             cloudVersion = BuildConfig.VERSION_CODE,
                             cloudVersionName = BuildConfig.VERSION_NAME,
+                            capabilities = cloudCapabilities(info.capabilities),
                         ).wrapAsResponse(),
                     )
                 }
@@ -733,7 +710,9 @@ object KtorService : LifeUpService {
             route("/skills") {
                 get {
                     call.respondProviderResult("GET /skills", {
-                        LifeUpApi.getContentProviderApi<SkillsApi>().listSkills()
+                        LifeUpApi.getContentProviderApi<SkillsApi>().listSkillsWithVisibility(
+                            includeHidden = call.request.queryParameters["include_hidden"].toBoolean()
+                        )
                     }) {
                         call.respondResource(it.wrapAsResponse())
                     }
@@ -871,7 +850,8 @@ object KtorService : LifeUpService {
                         "GET /pomodoro_records",
                         {
                             LifeUpApi.getContentProviderApi<PomodoroApi>()
-                                .listRecords(offset, limit, timeRangeStart, timeRangeEnd)
+                                .listRecordsForRange(offset, limit, timeRangeStart, timeRangeEnd,
+                                    includeStart = call.request.queryParameters["include_start"] == "true")
                         },
                         onFailure = { error ->
                             logger.log(Level.WARNING, "Failed to get pomodoro records", error)
@@ -968,7 +948,9 @@ object KtorService : LifeUpService {
                     call.respondProviderResult(
                         "GET /level_defines",
                         {
-                            LifeUpApi.getContentProviderApi<LevelDefinesApi>().getDefines()
+                            LifeUpApi.getContentProviderApi<LevelDefinesApi>().getDefinesBySource(
+                                call.request.queryParameters["source"]
+                            )
                         },
                         onFailure = { error ->
                             logger.log(Level.WARNING, "Failed to get level defines", error)
@@ -986,7 +968,8 @@ object KtorService : LifeUpService {
                         "GET /statistics",
                         {
                             LifeUpApi.getContentProviderApi<StatisticsApi>()
-                                .getStatistics(timeRangeStart, timeRangeEnd)
+                                .getStatisticsForRange(timeRangeStart, timeRangeEnd,
+                                    includeStart = call.request.queryParameters["include_start"] == "true")
                         },
                         onFailure = { error ->
                             logger.log(Level.WARNING, "Failed to get statistics", error)
@@ -999,16 +982,26 @@ object KtorService : LifeUpService {
 
             route("/data/export") {
                 get {
-                    val withMedia =
-                        call.request.queryParameters["withMedia"]?.toBoolean() ?: true
+                    val params = call.request.queryParameters
+                    val withMedia = params["withMedia"]?.toBoolean() ?: true
+                    val sensitive = params["includeAccountSensitiveInfo"]
+                    val emoji = params["includeEmojiImages"]
+                    if (listOfNotNull(sensitive, emoji).any { it.toBooleanStrictOrNull() == null }) {
+                        call.respond(HttpStatusCode.BadRequest, HttpResponse.error<String>("Invalid backup option", 400))
+                        return@get
+                    }
+                    call.response.header(HttpHeaders.CacheControl, "no-store")
                     call.respondProviderResult(
                         "GET /data/export",
                         {
-                            LifeUpApi.getContentProviderApi<DataApi>().exportBackup(withMedia)
+                            LifeUpApi.getContentProviderApi<DataApi>().exportBackupWithOptions(
+                                withMedia, sensitive?.toBoolean(), emoji?.toBoolean()
+                            )
                         },
                         onFailure = { error ->
                             logger.log(Level.WARNING, "Failed to export backup", error)
                         },
+                        shareRead = false,
                     ) { exported ->
                         if (exported == null) {
                             call.respond(
@@ -1025,90 +1018,12 @@ object KtorService : LifeUpService {
                 }
             }
 
-            route("/data/import") {
-                post {
-                    val multipart = call.receiveMultipart()
-                    var fileDescription = ""
-                    var fileName = ""
-                    var fileBytes: ByteArray? = null
-
-                    multipart.forEachPart { part ->
-                        when (part) {
-                            is PartData.FormItem -> {
-                                if (part.name == "description") {
-                                    fileDescription = part.value
-                                }
-                            }
-
-                            is PartData.FileItem -> {
-                                fileName = part.originalFileName ?: "backup.lfbak"
-                                fileBytes = withContext(Dispatchers.IO) {
-                                    part.streamProvider().use { it.readBytes() }
-                                }
-                            }
-
-                            else -> {}
-                        }
-                        part.dispose()
-                    }
-
-                    val finalFileBytes = fileBytes
-                    if (finalFileBytes != null) {
-                        withContext(Dispatchers.IO) {
-                            val tempFile = File(appCtx.externalCacheDir, "temp_$fileName")
-                            tempFile.writeBytes(finalFileBytes)
-
-                            val contentUri = tempFile.getUriForFile()
-                            val intent = Intent().apply {
-                                action = Intent.ACTION_VIEW
-                                setDataAndType(contentUri, "application/octet-stream")
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                setPackage(Val.LIFEUP_PACKAGE_NAME) // Target the LifeUp app explicitly.
-                            }
-                            appCtx.startActivity(intent)
-                        }
-                        call.respond(HttpResponse.success("File uploaded and BackupActivity launched"))
-                    } else {
-                        call.respond(HttpResponse.error<String>("No file received"))
-                    }
-
-                }
-            }
-
             registerEventsRoute()
 
             if (Settings.getInstance(appCtx).enableEventWs) {
-                webSocket("/events") {
+                registerEventSocket {
                     val duration = Settings.getInstance(appCtx).wakeLockDuration
                     wakeLockManager.stayAwake(duration.minutes.toLong(DurationUnit.MILLISECONDS))
-                    val after = call.request.queryParameters["after"]?.toLongOrNull() ?: 0L
-                    val channel = Channel<CloudEvent>(Channel.UNLIMITED)
-                    val replayed = mutableSetOf<Long>()
-                    val listener: (CloudEvent) -> Unit = { event ->
-                        if (replayed.add(event.id)) channel.trySend(event)
-                    }
-                    EventHub.addListener(listener)
-                    try {
-                        EventHub.since(after).forEach { event ->
-                            if (replayed.add(event.id)) {
-                                send(Frame.Text(Json.encodeToString(event)))
-                            }
-                        }
-                        launch {
-                            while (isActive) {
-                                delay(30_000)
-                                send(Frame.Ping(ByteArray(0)))
-                                wakeLockManager.stayAwake(duration.minutes.toLong(DurationUnit.MILLISECONDS))
-                            }
-                        }
-                        for (event in channel) {
-                            send(Frame.Text(Json.encodeToString(event)))
-                        }
-                    } finally {
-                        EventHub.removeListener(listener)
-                        channel.close()
-                    }
                 }
             }
 

@@ -82,9 +82,17 @@ Cloud has two HTTP entry points. MCP `via` picks one.
 | `contentprovider` (default) | `POST /api/contentprovider` | LifeUp API ContentProvider, stays in background | `{ url, result }` per call. **Use this** when you need ids. |
 | `launch` | `POST /api` | Starts a LifeUp Activity (URL scheme) | Transport OK only. **No payload.** |
 
+MCP uses JSON `POST` even for one command. Older clients can run into the request-line limit by putting encoded notes in `GET`. Cloud now accepts request lines up to 64 KiB. After an uncertain write, check the phone before retrying.
+
 Use `launch` when you need UI: `goto`, `confirm_dialog`, `toast` with a visible banner, or `pomodoro_timer` start if CP returns `background_start_not_allowed` (Android 12+ needs battery-optimization ignore for CP timer start).
 
 Do not use `launch` if you need `task_id` / `itemId` back.
+
+## Feature checks
+
+Read `status.info.capabilities` for the active connection. `get_info` is a fresh HTTP read. Reconnect to update the session after an upgrade. `call_api` with `method=query` and `params={"key":"capabilities"}` reports the phone layer, which may support more than Cloud can forward.
+
+Check all parameters before a batch. MCP rejects unsupported new semantics before sending any URL. Keep the old request shape for legacy operations. For example, only send `claim_only=true` when `achievement.claim_only` is listed. An older manual achievement could otherwise be unlocked.
 
 ## Batch
 
@@ -92,19 +100,36 @@ Do not use `launch` if you need `task_id` / `itemId` back.
 
 Later calls cannot see earlier results inside the same batch. If you need a new `task_id`, add first, read `calls[].data`, then call again.
 
+With `cloud.batch_results`, MCP opts into detailed batch responses. Each requested URL gets a zero-based `index` and one state.
+
+| State | What to do |
+| --- | --- |
+| `returned` | Check `ok` and the method-specific result. A reply can report a business failure. |
+| `failed` | Read the returned error. Check current state before any follow-up. |
+| `unknown` | Read back the affected phone data. The action may have run. |
+| `skipped` | Cloud stopped before this step. Re-evaluate the remaining actions individually. |
+
+There is no batch rollback. Missing or mismatched receipts on a capable connection are unknown, including single provider calls. A successful `launch` only confirms that the request was dispatched.
+
 ## Errors vs success
 
 Cloud envelope: `{ code, message, data }`. MCP mutation tools return `{ via, calls: [{ url, method, ok, data, error? }] }`.
 
 - HTTP 200 + `code=200` = transport OK, not “the API did the thing”.
 - Always read `ok` and **`data` (full return)**. Not just ids.
-- `void` APIs (`complete`, `toast`, `reward`, …): empty bundle is OK; `ok=true`.
+- Older Cloud versions may return a null bundle on successful void actions. Only legacy void calls use that convention. A negative `api_result` always means failure. During a restore, an older phone may return `error_code="503"` without `api_result`. This also means failure, even when the batch state is `returned`.
 - Payload APIs (`add_task`, `query`, `tomato`, …): `data` is the wiki return table (`task_id`, `value`, `tomatoes`, `backup_file_uri`, …). Empty = fail.
 - Code APIs: `data.result` is a **status code**. Success sets differ: `purchase_item` 0 or 4; `use_item` / `synthesize` only 0 (`use_item` 4 = countdown conflict, fail).
 - `deposit`/`withdraw`: `data.result` is boolean.
-- `pomodoro_timer`: `ok` from `api_result`; `data` has timer state (`applied`, `state`, millis, …).
+- For `pomodoro_timer`, read `applied` and the updated state. An unapplied guarded command cannot be reported as a timer change. Refresh status before a new command.
 - JSON-looking strings inside `data` are parsed (e.g. `skillIds`).
 
+
+## Personal data
+
+- For `feeling` edits read `revision` and `imageRevision` first. Use `expected_revision` for content and relations, `expected_image_revision` for replacement or deletion. Supply both to guard a delete. On a conflict reload and keep the draft. Adding pictures uses `image_uris_update_mode=append`. Omitting it replaces the images. With `feeling.image_patch` remove individual original URIs via `remove_image_uris`. Preserve attachments added later on the phone.
+- With `backup.options`, a private export can use `{"method":"export_backup","confirm":true,"params":{"withMedia":true,"includeAccountSensitiveInfo":false,"includeEmojiImages":false}}` after user approval. Pass a single boolean per option. MCP rejects invalid flags before starting any export. Verify the effective options. Omitted account inclusion defaults to **true**. An older connection cannot guarantee exclusion. Do not share an archive automatically.
+- For `app_settings`, read `query` with `key=punishment` or `key=broadcast` first. New phone builds validate the entire settings request before writing. Booleans use lowercase `true` / `false`. Penalty factors are finite numbers clamped to 0–10.
 
 ## Icons
 

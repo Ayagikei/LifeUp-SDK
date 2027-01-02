@@ -88,13 +88,14 @@
 
     <string name="lifeup_status_ready">LifeUp läuft, Datenzugriff erteilt</string>
 
-    <string name="lifeup_status_not_authorized">LifeUp läuft, hat LifeUp Cloud aber noch keinen Datenzugriff erteilt. Tippen Sie oben bei der Datenberechtigung auf „Konfigurieren“.</string>
+    <string name="lifeup_status_check_access">Tippe oben neben der Datenberechtigung auf „%1$s“, um den Zugriff auf LifeUp-Daten zu prüfen.</string>
 
     <string name="lifeup_status_not_running">LifeUp läuft nicht und das System hat den Start blockiert. Öffnen Sie LifeUp einmal und erlauben Sie Autostart und Hintergrundaktivität.</string>
 
     <string name="lifeup_status_not_installed">LifeUp ist nicht installiert. Installieren Sie zuerst LifeUp.</string>
+    <string name="lifeup_status_unavailable">Der Zugriff auf LifeUp-Daten konnte nicht geprüft werden. Bitte versuche es gleich noch einmal.</string>
 
-    <string name="status_badge_unknown">Unbekannt (LifeUp läuft nicht)</string>
+    <string name="status_badge_unknown">Unbestätigt</string>
 
     <string name="floating_window_open">Schwebefenster</string>
     <string name="floating_window_close">Schwebefenster schließen</string>

@@ -75,7 +75,9 @@ export function presentCalls(via: CallVia, rows: CallUrlResult[]) {
     note:
       via === "launch"
         ? "Launch has no return payload. Use via=contentprovider to get data."
-        : "Read each call.ok and call.data (full API return). data is not just ids.",
+        : rows.some(row => row.state != null)
+          ? "index starts at 0. returned only means a reply arrived. Check ok and data. Verify unknown outcomes on the phone before retrying. Never replay a batch."
+          : "Read each call.ok and call.data (full API return). data is not just ids.",
     calls: rows.map((row) => presentOne(via, row)),
   }
 }
@@ -85,13 +87,25 @@ function presentOne(via: CallVia, row: CallUrlResult) {
   if (via === "launch") {
     return { url: row.url, method, ok: true, data: null }
   }
-  return interpret(method, row.url, hydrate(row.result))
+  const result = hydrate(row.result)
+  if (row.state == null) return interpret(method, row.url, result)
+  const { index, state } = row
+  if (state !== "returned") {
+    const data = asRecord(result)
+    const error = String(data?.error_message ?? data?.error_code ?? state)
+    return { index, state, url: row.url, method, ok: false, data: result, error }
+  }
+  return { index, state, ...interpret(method, row.url, result) }
 }
 
 function interpret(method: string, url: string, result: unknown) {
   const rec = asRecord(result)
-  // Scheme-level rejection precedes the method's normal return contract, even for void calls.
-  const kind = rec?.api_result === false ? "flag" : KIND[method] ?? inferKind(result)
+  // Older providers report a restore in progress before the scheme handler sets api_result.
+  if (rec?.api_result === false || (rec?.api_result == null && rec?.error_code === "503")) {
+    const error = String(rec.error_message ?? rec.error_code ?? "api_result=false")
+    return { url, method, ok: false, data: rec, error }
+  }
+  const kind = KIND[method] ?? inferKind(result)
 
   if (kind === "void") {
     return { url, method, ok: true, data: rec ?? {} }
@@ -107,9 +121,13 @@ function interpret(method: string, url: string, result: unknown) {
   }
 
   if (kind === "flag") {
-    const ok = rec?.api_result !== false
-    const error = ok ? undefined : String(rec?.error_message ?? rec?.error_code ?? "api_result=false")
-    return { url, method, ok, data: rec, error }
+    if (method === "pomodoro_timer" && rec?.applied === false) {
+      const params = new URLSearchParams(url.slice(url.indexOf("?") + 1))
+      if (params.has("expected_session_id") && params.get("action") !== "status") {
+        return { url, method, ok: false, data: rec, error: "Timer command was not applied. Check the current session." }
+      }
+    }
+    return { url, method, ok: true, data: rec, error: undefined }
   }
 
   if (kind === "code") {

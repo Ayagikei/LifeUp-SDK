@@ -1,6 +1,9 @@
 package net.lifeupapp.lifeup.http.service
 
 import net.lifeupapp.lifeup.http.utils.Settings
+import net.lifeupapp.lifeup.http.utils.ipv4Hint
+import net.lifeupapp.lifeup.http.utils.localAddressList
+import java.net.InetAddress
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -28,6 +31,22 @@ class KtorServicePortSelectionTest {
             Settings.MIN_PORT,
             nextAutoRetryPort(Settings.MAX_PORT)
         )
+    }
+
+    @Test
+    fun preferIPv4ForTheServerPageAndNeverAdvertiseAnIPv6AddressAsIPv4() {
+        val v6 = InetAddress.getByName("fec0::31")
+        val v4 = InetAddress.getByName("192.168.5.2")
+        val loopback = InetAddress.getByName("127.0.0.1")
+        val addresses = localAddressList(sequenceOf(v6, loopback, v4, v4))
+        assertEquals(listOf(v4.hostAddress, v6.hostAddress), addresses)
+        assertEquals(v4.hostAddress, ipv4Hint(addresses))
+        assertEquals(null, ipv4Hint(listOf(v6.hostAddress!!)))
+    }
+
+    @Test
+    fun ipv6AddressAndPortAreSeparateInTheCloudPage() {
+        assertEquals("http://[fd00::31]:13276", buildServerBaseUrl("fd00::31", 13276))
     }
 
     @Test

@@ -20,3 +20,16 @@ internal fun pagedLedgerUri(
         }
         .build()
 }
+
+/** Preserve older range defaults unless the caller explicitly asks for a closed interval. */
+internal fun focusParameters(start: Long?, end: Long?, includeStart: Boolean): Map<String, String> {
+    if (start == null || end == null || start >= end) {
+        require(!includeStart) { "include_start requires time_range_start < time_range_end" }
+        return emptyMap()
+    }
+    return buildMap {
+        put("time_range_start", start.toString())
+        put("time_range_end", end.toString())
+        if (includeStart) put("include_start", "true")
+    }
+}

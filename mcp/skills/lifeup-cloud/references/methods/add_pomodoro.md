@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Add tomato timing record
 
+`error_code=save_failed` — The new Pomodoro record could not be saved.
+
 **Example:**
 
 - Add a timing record with a duration of 25 minutes (1500000 ms) and point to a task whose name contains learning: [lifeup://api/add_pomodoro?task_name=learning&duration=1500000](lifeup://api/add_pomodoro?task_name=learning&duration=1500000)
@@ -20,16 +22,19 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 | end_time         | timing end time            | timestamp               | 1659326400000 | no*      |       |
 | reward_tomatoes  | whether to reward tomatoes | true or false           | true          | no       | default is false |
 | task_id          | task id                    | a number greater than 0 | 1             | no       |       |
-| task_gid         | task group id              | a number greater than 0 | 1             | no       |       |
-| task_name        | name                       | any text                | learning      | no       | fuzzy search, only one of the tasks found |
+| task_gid         | task group id              | a number greater than 0 | 1             | no       | Incompatible with `client_record_id` |
+| task_name        | name                       | any text                | learning      | no       | fuzzy search, only one of the tasks found<br/> Incompatible with `client_record_id` |
 | ui               | Display rewarded tomatoes UI | true or false         | true          | no       | Introduced in v1.94.0, defaults to true |
+| client_record_id | Client record ID | Text | desk-42 | No | `pomodoro.client_record_id` |
 
-**Notice:**
+Without a client ID, `start_time` or `duration` alone implies an end time of now. `end_time` alone is invalid. `0 < start_time < end_time`, `30000 < duration ≤ end_time - start_time` (ms).
 
-1. One of start_time, duration, end_time must be provided.
-2. In the case of only duration, the default end_time is the current time.
-3. end_time needs to be greater than start_time.
-4. duration is at least 30000 milliseconds (30 seconds).
-5. If both start_time, duration, end_time are provided, duration should be less than or equal to (end_time - start_time).
+First check that `capabilities` in `/info` includes `pomodoro.client_record_id`. Use a nonblank ID and at least two of the three time fields, all positive integers in milliseconds. Only a valid `task_id` can identify a task. Retrying with the same start, end, duration, task and `reward_tomatoes` returns the original record with `duplicate=true` and no extra reward. Differences or a deleted record cause `record_conflict`. `reward_tomatoes=true` / `false`.
 
-?> Edit or delete records: `help` `edit_pomodoro`.
+An exact retry with the same `client_record_id` returns the original record’s receipt even if its task was later deleted. A new record referencing a missing or deleted task returns `task_not_found`.
+
+`lifeup://api/add_pomodoro?client_record_id=desk-42&start_time=1659322800000&duration=1500000&task_id=101&reward_tomatoes=true`
+
+**Response** `{"record_id":123,"task_id":101,"tomatoes":1,"duplicate":false}`. An unlinked record has `task_id=0`. `tomatoes` is the record’s tomato count. `ui` controls only the notification.
+
+<br/>

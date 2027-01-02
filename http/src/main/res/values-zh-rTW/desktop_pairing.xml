@@ -1,0 +1,10 @@
+<resources>
+    <string name="pair_title">允許傳送連線資訊嗎？</string>
+    <string name="pair_question">電腦 %1$s 將收到這台手機的區域網路位址與服務連接埠。請確認 QR Code 來自你自己的電腦。不會傳送存取權杖，也不會修改存取權限。</string>
+    <string name="pair_allow">允許這一次</string>
+    <string name="pair_deny">拒絕</string>
+    <string name="pair_start_service">請先啟動雲人升服務，再掃描桌面版的 QR Code。</string>
+    <string name="pair_invalid">配對碼無效，請在電腦上重新產生。</string>
+    <string name="pair_failed">無法連接電腦，請確認雙方在同一區域網路並掃描新的 QR Code。</string>
+    <string name="pair_sent">已傳送連線資訊，請在電腦上完成連線。</string>
+</resources>
