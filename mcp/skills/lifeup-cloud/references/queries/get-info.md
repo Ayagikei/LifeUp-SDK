@@ -12,6 +12,20 @@ Help topic: `query/get-info`
 {"code":200,"message":"success","data":{"appVersion":1,"appVersionName":"example","apiVersion":1,"cloudVersion":1,"cloudVersionName":"example","capabilities":["history.search","cloud.batch_results"]}}
 ```
 
+`GET /lifeup_status` (Cloud 4.0.0) — No parameters. If Cloud requires a token, send it in `Authorization` without `Bearer`. A missing or invalid token returns HTTP `401`; older Cloud versions may return HTTP `404`. Neither is a LifeUp status. The response uses `Cache-Control: no-store`.
+
+```json
+{"code":200,"message":"success","data":{"status":"ready"}}
+```
+
+`data.status`:
+
+- `ready` — Cloud read a positive LifeUp version code.
+- `check_authorization` — The provider returned a null cursor. Check read access; this does not prove permission was denied.
+- `not_running` — The LifeUp provider is unavailable.
+- `not_installed` — LifeUp was not found on the phone.
+- `unknown` — The check failed or the version code was not positive.
+
 ### Info :id=model-info
 
 | Field | JSON type | Meaning |

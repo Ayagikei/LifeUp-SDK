@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Add or edit custom achievements and achievement subcategories
 
+`error_code=save_failed` — LifeUp could not update or delete the achievement.
+
 **Examples:**
 
 - Create an achievement: [lifeup://api/achievement?name=Collector&desc=Collect 100 items&category_id=1](lifeup://api/achievement?name=Collector&desc=Collect 100 items&category_id=1)

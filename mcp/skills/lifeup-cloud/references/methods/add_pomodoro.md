@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Add tomato timing record
 
+`error_code=save_failed` — The new Pomodoro record could not be saved.
+
 **Example:**
 
 - Add a timing record with a duration of 25 minutes (1500000 ms) and point to a task whose name contains learning: [lifeup://api/add_pomodoro?task_name=learning&duration=1500000](lifeup://api/add_pomodoro?task_name=learning&duration=1500000)

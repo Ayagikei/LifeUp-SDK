@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Content Provider only. Each export creates a separate ZIP and grants read access to the actual caller. `callingPackage` cannot redirect access. Copy the file promptly.
 
+`error_code=backup_failed` — Backup creation failed. No `backup_file_uri` is returned.
+
 | Parameter      | Meaning        | Values          | Example | Required | Notes                                         |
 | ------------- | -------------- | --------------- | ------- | -------- | --------------------------------------------- |
 | withMedia     | Include media files | true or false | true    | No       | Whether to include media files (images, sound effects, etc.) in backup<br/>Defaults to true |

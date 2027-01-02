@@ -15,7 +15,7 @@ Pagination is an endpoint capability, not a property of every list. Raw HTTP lis
 | `/feelings` | Server-side `offset` / `limit` | No | See [feelings](https://docs.lifeupapp.fun/en/#/guide/api-reference?id=get-feelings "help topic query/get-feelings") |
 | `/pomodoro_records`, `/coin_records`, `/inventory_records`, `/exp_records`, `/step_records` | Server-side `offset` / `limit` | `time_range_start` / `time_range_end` | See the specific endpoint sections below |
 | `/statistics` | No; one object | `time_range_start` / `time_range_end` | Aggregate query |
-| `/coin`, `/info` | No; one object | No | Singleton query |
+| `/coin`, `/info`, `/lifeup_status` | No; one object | No | Singleton query |
 
 For the paged endpoints, HTTP defaults are `offset=0` and `limit=100`. Use non-negative offsets and page sizes in `1..100` for a shared paging loop. The HTTP bridge does not apply MCP's `1..100` clamp, and downstream providers may enforce other limits; consult each endpoint's effective page size and validation notes.
 

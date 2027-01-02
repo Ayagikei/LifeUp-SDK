@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Only existing records can be edited. Missing records return `entity_not_found`. Omitted times and task links remain unchanged.
 
+`error_code=save_failed` — The record could not be updated or deleted, or its task link could not be saved.
+
 **Example:**
 
 - Edit a record with a specified ID, set duration to 45 minutes (2700000 ms), and reward tomatoes: [lifeup://api/edit_pomodoro?edit_item_id=123&duration=2700000&reward_tomatoes=true](lifeup://api/edit_pomodoro?edit_item_id=123&duration=2700000&reward_tomatoes=true)

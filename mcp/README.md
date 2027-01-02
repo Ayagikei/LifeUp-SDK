@@ -105,6 +105,7 @@ Regenerate both catalogs from the sibling `LifeUp-Wiki` checkout using `python3 
 - **`help` `query`** — compact MCP list/read usage (`list_data`, paging, compact vs `detail=true`).
 - **`help` `query-index`** → **`help` `query/<anchor>`** — generated HTTP query reference (wiki `api-reference.md` via `mcp/scripts/extract-wiki-queries.py`).
 - **`help` `api-index`** → **`help` `<method>`** — URL Scheme / action parameters. Use `method/query` for the native query method.
+- **`list_data` `{"resource":"lifeup_status"}`** — live provider access check on an existing Cloud 4 connection. `check_authorization` suggests checking read access; it does not prove denial. See `help query/get-info`.
 - **`get_diagnostics`** / **`GET /diagnostics`** — safe Cloud process snapshot without a successful `connect` or `/info`; optional `{ host, token }` only for this call. See bundled skill [`skills/lifeup-cloud/references/diagnostics.md`](skills/lifeup-cloud/references/diagnostics.md). Use **`help`** topic **`diagnostics`** (`{ "topic": "diagnostics" }`) alongside that file.
 
 ## Releases

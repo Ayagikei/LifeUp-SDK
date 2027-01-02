@@ -155,7 +155,7 @@ export function registerTools(server: McpServer, session: Session): void {
 
   server.registerTool("list_data", {
     description:
-      "Query LifeUp ContentProvider lists (GET). Compact by default. Also coin_records, inventory_records, exp_records, step_records, level_defines, statistics. smartListType is only for resource=tasks and excludes categoryId. limit 1-100, default 20.",
+      "Query LifeUp ContentProvider lists (GET). Compact by default. Also coin_records, inventory_records, exp_records, step_records, level_defines, statistics. lifeup_status checks live app read access on a connected Cloud 4 server. smartListType is only for resource=tasks and excludes categoryId. limit 1-100, default 20.",
     inputSchema: listDataInputSchema,
   }, async (args) => queryList(session, args as ListArgs))
 

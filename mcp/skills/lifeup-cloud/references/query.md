@@ -61,6 +61,7 @@ Use `iconUrl` or `backgroundUrl` for display, not for writing the source field. 
 | `statistics` | `GET /statistics` | `timeRangeStart`, `timeRangeEnd`, `includeStart` | singleton aggregates |
 | `coin` | `GET /coin` | | singleton `{ value }` |
 | `info` | `GET /info` | | singleton |
+| `lifeup_status` | `GET /lifeup_status` | | Cloud 4 live access check; singleton `data.status`, `source: "cloud"` |
 
 Shortcuts: `list_tasks`, `list_history`, `list_items`, `list_skills`, `get_coin`, `get_info` — same compact envelope.
 
@@ -112,7 +113,9 @@ Cloud: `{ code, message, data }`.
 | 500 | other server error |
 | HTTP 401 | token required or invalid |
 
-MCP list tools then wrap `data` as:
+Singletons return `data` directly in the MCP envelope, without `items` or paging. For `statistics`, `data` may include `activity` (gross units, inclusive period) and `coinIconUri` (optional custom coin). See `help query/get-statistics` and `help query/get-info`.
+
+For collections, MCP list tools wrap `data` as:
 
 ```
 { ok, code: 200, source: "contentprovider", resource, offset, limit, total?, count, hasMore, items }

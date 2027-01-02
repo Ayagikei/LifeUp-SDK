@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Manage task templates, preview a task or create one from a template.
 
+If the template uses automatic XP and the phone hasn’t hidden automatic rewards, `method=apply` recalculates XP from importance, difficulty and the number of distinct eligible skills selected. For negative tasks, both penalty factors are always `1` on creation.
+
 **Examples:**
 
 - List templates: `lifeup://api/task_template?method=list`

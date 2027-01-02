@@ -34,6 +34,16 @@ function harness(capabilities?: unknown) {
   }
 }
 
+test("live LifeUp status is a single Cloud probe, not a list or a cached capability", async () => {
+  const { invoke, respond, requests } = harness()
+  for (const status of ["check_authorization", "ready", "not_running", "not_installed", "unknown"]) {
+    respond({ status })
+    const result = await invoke("list_data", { resource: "lifeup_status" })
+    assert.deepEqual(result, { ok: true, code: 200, source: "cloud", resource: "lifeup_status", data: { status } })
+  }
+  assert.deepEqual(requests.map(r => new URL(r.url).pathname + new URL(r.url).search), Array(5).fill("/lifeup_status"))
+})
+
 test("legacy connection keeps old calls but rejects unsupported semantics before any batch or launch", async () => {
   for (const capabilities of [undefined, [], "edit_task.clear_repeat_end"]) {
     const { invoke, requests } = harness(capabilities)
@@ -227,20 +237,28 @@ test("an unapplied guarded timer command is distinguishable from status and a pr
 
 test("help exposes supported edits and legacy limits through the shipped topics", async () => {
   const examples: Record<string, string[]> = {
-    overview: ["capabilities", "method/query"],
+    overview: ["capabilities", "method/query", "lifeup_status", "data.activity"],
+    diagnostics: ["lifeup_status", "check_authorization"],
+    export_backup: ["backup_failed"],
+    use_item: ["provider_only"],
     edit_task: ["clear_repeat_end", "repeat_end_enabled", "auto_start", "reminder_before_start_ms"],
     complete: ["next_frozen", "next_task_id"],
-    add_pomodoro: ["client_record_id", "record_conflict"],
-    edit_pomodoro: ["link_only", "clear_task"],
+    add_pomodoro: ["save_failed", "client_record_id", "record_conflict"],
+    edit_pomodoro: ["save_failed", "link_only", "clear_task"],
     complete_achievement: ["claim_only", "claim_unconfirmed"],
     level_define: ["activeCustom", "database_error"],
     feeling: ["expected_revision", "remove_image_uris"],
     task_template: ["preview", "apply"],
-    achievement: ["condition_ids", "secretMasked"],
+    achievement: ["save_failed", "condition_ids", "secretMasked"],
     query: ["beforeTime", "beforeId", "includeStart", "includeHidden"],
-    "method/query": ["capabilities"],
+    "method/query": ["capabilities", "provider_only"],
     "query/representations": ["_lifeup._tcp", "[fd00::31]:13276"],
-    "query/get-statistics": ["include_start", "tomatoesExact"],
+    "query/get-info": ["/lifeup_status", "check_authorization", "not_running", "not_installed", "unknown"],
+    "query/get-statistics": [
+      "include_start", "tomatoesExact", "coinIconUri", "activity.expGained", "activity.expLost",
+      "activity.itemsGained", "activity.itemsPurchased", "activity.itemsFromLootBoxes",
+      "activity.itemsUsed", "activity.itemsInSynthesis", "activity.boxesOpened",
+    ],
     "query/files-backup": ["backup.options", "includeAccountSensitiveInfo", "backup.import_legacy", "HTTP 422"],
     "query/invoke-api": ["cloud.batch_results", "skipped", "64 KiB"],
   }

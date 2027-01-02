@@ -2,6 +2,16 @@
 
 Reference for Cloud HTTP `GET /diagnostics` and MCP `get_diagnostics`. Agent workflow and field meanings only—not performance tuning, not proof of root cause, and not proof of how LifeUp applied a mutation.
 
+## Live access on a connected Cloud 4 server
+
+If a provider read fails after connecting, call `list_data {"resource":"lifeup_status"}` once. This reads `GET /lifeup_status` on the **current** connection. Unlike the diagnostics snapshot, this probes LifeUp. Interpret `data.status`:
+
+- `ready`: the version query worked. It does not verify a previous write.
+- `check_authorization`: check Read LifeUp Data and open LifeUp. A null cursor can also mean preferences are unavailable.
+- `not_running`: the provider is unavailable; open LifeUp. `not_installed`: check installation. `unknown`: inconclusive.
+- HTTP 401 is a Cloud token issue. A 404 from older Cloud means the probe is unavailable, not that LifeUp is absent.
+
+If a new connection failed, do not probe a previous phone. Use `get_diagnostics` with the intended host.
 ## Execution context
 
 Cloud runs blocking ContentProvider query and call work on `Dispatchers.IO` (Kotlin coroutine I/O pool). App-level locks and sequential URLs inside `call_api_batch` still apply. MCP sends `X-LifeUp-Concurrency: limited` on every Cloud HTTP request, including `GET /diagnostics`. A Cloud that understands it queues heavy reads (max 4) and commands (max 2) for at most 20s and leaves light reads unqueued. HTTP 503 with body code 10003 means that request was not started. Back off and retry later; do not hammer, and do not loop `get_diagnostics`. MCP does not retry automatically. MCP uses one HTTP deadline per request (default 30000 ms); set `LIFEUP_TIMEOUT_MS` to 1–120000 ms. Invalid values fail MCP startup. After a command timeout the write outcome is unknown—verify state before repeating.

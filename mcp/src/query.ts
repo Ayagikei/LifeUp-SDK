@@ -7,6 +7,7 @@ export const LIST_RESOURCES = [
   "skills",
   "coin",
   "info",
+  "lifeup_status",
   "achievements",
   "achievement_categories",
   "feelings",
@@ -26,7 +27,7 @@ export const LIST_RESOURCES = [
 export type ListResource = (typeof LIST_RESOURCES)[number]
 
 const SERVER_PAGED = new Set<ListResource>(["history", "feelings", "pomodoro_records", "coin_records", "inventory_records", "exp_records", "step_records"])
-const SINGULAR = new Set<ListResource>(["coin", "info", "level_defines", "statistics"])
+const SINGULAR = new Set<ListResource>(["coin", "info", "lifeup_status", "level_defines", "statistics"])
 
 const COMPACT: Record<string, string[]> = {
   tasks: [
@@ -190,6 +191,8 @@ export function listRequest(args: ListArgs): {
       return { path: "/coin", query: {}, serverPaged, singular }
     case "info":
       return { path: "/info", query: {}, serverPaged, singular }
+    case "lifeup_status":
+      return { path: "/lifeup_status", query: {}, serverPaged, singular }
     case "achievements":
       return {
         path: args.categoryId == null ? "/achievements" : `/achievements/${args.categoryId}`,
@@ -302,7 +305,8 @@ export function presentList(
   const detail = args.detail === true
 
   if (SINGULAR.has(resource)) {
-    return { ok: true, code: 200, source: "contentprovider", resource, data: raw, ...limitCap }
+    const source = resource === "lifeup_status" ? "cloud" : "contentprovider"
+    return { ok: true, code: 200, source, resource, data: raw, ...limitCap }
   }
 
   const all = Array.isArray(raw) ? raw : []

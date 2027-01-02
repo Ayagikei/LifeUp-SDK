@@ -18,6 +18,8 @@ Details: `help` `discovery`. Errors / encoding / JSON: `help` `basics`. Built-in
 
 ## Check the current connection
 
+If reads fail on an **already connected** Cloud 4 server, `list_data {"resource":"lifeup_status"}` checks access now. `check_authorization` is a hint, not proof of denial. If `connect` itself failed, use `get_diagnostics` for that host instead. Never retry a write based on this probe.
+
 Use `status.info.capabilities` after connecting. It lists features available through **this phone and Cloud**. Reconnect after switching phones or upgrading. A missing list or key means the action is unavailable through that connection. Older versions can ignore a parameter and still perform a different write. Preserve the original fields and use `help gaps` to choose a safe path.
 
 For instance, on `edit_task.clear_repeat_end` connections, call `call_api` with `{"method":"edit_task","params":{"id":123,"clear_repeat_end":true}}`. Verify `calls[0].ok` and `calls[0].data.repeat_end_enabled=false`. This removes the limit while keeping the schedule. Never send a trial write to test support.
@@ -27,6 +29,8 @@ Send only the fields the user wants to edit. For main tasks, `remind_time=null` 
 On connections with `task.auto_rewards`, use `auto_coin=true` or `auto_exp=true` on `add_task` / `edit_task` only when asked to recalculate. Only amounts are saved, not the flags. See `help tasks`.
 
 ## Common ops
+
+For period XP or inventory totals, use `list_data {"resource":"statistics"}` and check `data.activity` before reporting values. Missing is not zero. Purchases and loot-box gains are already included in `itemsGained`. See `help query/get-statistics`.
 
 | Want | Tool |
 |---|---|

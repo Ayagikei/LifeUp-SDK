@@ -6,6 +6,8 @@ Source: lifeup-wiki `docs/en/guide/api.md` (may lag).
 
 **Description:** Use a specified item.
 
+`error_code=provider_only` — Using any guard parameter requires an authorized ContentProvider caller.
+
 **Example:**
 
 - Open a coin box: [lifeup://api/use_item?name=coin_box&use_times=1](lifeup://api/use_item?name=coin_box&use_times=1)
